@@ -6,20 +6,32 @@
   const Q = Object.fromEntries(D.questions.map((q) => [q.id, q])), L = Object.fromEntries(D.lessons.map((l) => [l.id, l]));
   const T = Object.fromEntries(D.units.flatMap((u) => u.topics).map((t) => [t.id, t]));
   const NAMES = { 1: "Atoms", 2: "Bonding", 3: "Forces, Gases and Solutions", 4: "Reactions", 5: "Kinetics", 6: "Thermochemistry", 7: "Equilibrium", 8: "Acids and Bases", 9: "Entropy and Electrochemistry" };
-  const SHORT = { "2.1": "Types of bonds", "2.2": "Bond length and energy", "2.3": "Ionic solids", "2.4": "Metals and alloys", "2.5": "Lewis diagrams", "2.6": "Resonance and formal charge", "2.7": "Shapes and hybridization" };
-  const svg = (x) => `<svg viewBox="0 0 64 48" aria-hidden="true">${x}</svg>`, dot = (x, y, r) => `<circle class="f" cx="${x}" cy="${y}" r="${r || 2.2}"/>`, ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
-  const ICON = {
-    any: svg('<path d="M27 5h10M29 5v14L16 41h32L35 19V5M22 32h20"/>'),
-    "2.1": svg(ring(23, 24, 17) + ring(41, 24, 17) + dot(32, 20) + dot(32, 28)),
-    "2.2": svg('<path class="d" d="M4 14h56"/><path d="M8 3c3 25 6 38 11 38 8 0 9-25 41-25"/>' + dot(19, 41, 3)),
-    "2.3": svg([0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => ((r + c) % 2 ? dot(11 + c * 14, 10 + r * 14, 4) : ring(11 + c * 14, 10 + r * 14, 6))).join("")).join("")),
-    "2.4": svg([0, 1].map((r) => [0, 1, 2].map((c) => ring(13 + c * 19, 14.5 + r * 19, 9)).join("")).join("") + dot(22.5, 24, 3.4) + dot(41.500, 24, 3.4)),
-    "2.5": svg(ring(32, 24, 9) + dot(28, 7) + dot(36, 7) + dot(28, 41) + dot(36, 41) + dot(14, 20) + dot(14, 28) + dot(50, 20) + dot(50, 28)),
-    "2.6": svg('<path d="M32 3 50 13.500v21L32 45 14 34.500v-21z"/><circle class="d" cx="32" cy="24" r="11"/>'),
-    "2.7": svg('<path d="M32 22V8M29 26 15 36M35 26l14 10M32 28v10"/>' + ring(32, 24, 4) + dot(32, 6, 3.4) + dot(12, 38, 3.4) + dot(52, 38, 3.4) + dot(32, 42, 3.4)),
+  const SHORT = {
+    1: "Moles|Mass spectra|Empirical formulas|Mixtures and purity|Electron configuration|PES graphs|Periodic trends|Ions and formulas",
+    2: "Types of bonds|Bond length and energy|Ionic solids|Metals and alloys|Lewis diagrams|Resonance and formal charge|Shapes and hybridization",
+    3: "Intermolecular forces|Types of solids|Solids, liquids and gases|Ideal gas law|How gas particles move|Real gases|Molarity|Drawing solutions|Chromatography and separation|Solubility|Light and molecules|Photons|Beer’s law",
+    4: "What a reaction is|Net ionic equations|Drawing reactions|Physical or chemical|Stoichiometry|Titration basics|Types of reactions|Acid-base reactions|Redox",
+    5: "Reaction rates|Rate laws|Concentration over time|Elementary steps|Collisions|Energy profiles|Mechanisms|The slow step|Fast step first|Multistep profiles|Catalysts",
+    6: "Endothermic and exothermic|Energy diagrams|Heat flow|Calorimetry|Heating curves|Enthalpy of reaction|Bond enthalpies|Enthalpy of formation|Hess’s law",
+    7: "What equilibrium is|Which way it goes|K and Q|Finding K|How big K is|Changing K|ICE tables|Drawing equilibrium|Le Châtelier|Shifts with Q and K|Solubility and Ksp|Common ions",
+    8: "pH and water|Strong acids and bases|Weak acids and bases|Mixing acids and bases|Titration curves|Acid strength|pH and pKa|How buffers work|Buffer math|Buffer capacity|pH and solubility",
+    9: "What entropy is|Calculating ΔS|Free energy|Favorable but slow|ΔG and K|Energy of dissolving|Coupled reactions|Two kinds of cells|Cell voltage|Nernst equation|Electrolysis math"
   };
-  const tn = (t) => SHORT[t.id] || t.name;
-  const CHAPTERS = { 2: "Chapters 8 and 9" }; // class textbook chapters for each AP unit
+  D.units.forEach((u) => SHORT[u.n].split("|").forEach((x, i) => (u.topics[i].short = x)));
+  const svg = (x) => `<svg viewBox="0 0 64 48" aria-hidden="true">${x}</svg>`, dot = (x, y, r) => `<circle class="f" cx="${x}" cy="${y}" r="${r || 2.2}"/>`, ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const ICON = { // one drawing for each unit
+    1: svg('<ellipse cx="32" cy="24" rx="27" ry="9"/><ellipse cx="32" cy="24" rx="27" ry="9" transform="rotate(60 32 24)"/><ellipse cx="32" cy="24" rx="27" ry="9" transform="rotate(120 32 24)"/>' + dot(32, 24, 4)),
+    2: svg(ring(23, 24, 17) + ring(41, 24, 17) + dot(32, 20) + dot(32, 28)),
+    3: svg('<path d="M14 4v38h36V4"/><path class="d" d="M14 16h36"/>' + dot(22, 34, 3) + dot(32, 36, 3) + dot(42, 33, 3) + dot(27, 26, 3) + dot(38, 24, 3) + dot(25, 8, 2) + dot(41, 6, 2)),
+    4: svg(ring(12, 24, 8) + dot(12, 24, 3) + '<path d="M26 24h14M35 18l6 6-6 6"/>' + ring(53, 16, 7) + dot(53, 34, 5)),
+    5: svg('<path d="M3 30h9C22 30 22 5 31 5s10 36 20 36h10"/><path class="d" d="M12 30c9 0 11-11 19-11s9 22 20 22"/>'),
+    6: svg('<path d="M27 7a5 5 0 0 1 10 0v22a9 9 0 1 1-10 0z"/><path d="M32 14v17"/><path class="d" d="M43 9h9M43 16h6M43 23h9"/>' + dot(32, 36, 4.6)),
+    7: svg('<path d="M8 18h48M48 10l8 8M56 30H8M16 38l-8-8"/>'),
+    8: svg('<path d="M27 5h10M29 5v14L16 41h32L35 19V5M22 32h20"/>' + dot(29, 37, 1.8) + dot(36, 36, 1.8)),
+    9: svg('<path d="M6 20v22h20V20M38 20v22h20V20M16 34V6h32v28"/><path class="d" d="M22 26c4-12 16-12 20 0"/>' + dot(32, 6, 2.6)),
+  };
+  const tn = (t) => t.short, un = (u) => `Unit ${u.n}: ${NAMES[u.n]}`;
+  const CHAPTERS = { 1: "Chapters 1, 2, 3, 6 and 7", 2: "Chapters 8 and 9", 3: "Chapters 10, 11 and 13", 4: "Chapters 3 and 4", 5: "Chapter 14", 6: "Chapter 5", 7: "Chapters 15 and 17", 8: "Chapters 16 and 17", 9: "Chapters 19 and 20" }; // class textbook chapters
   const HOW = { vocab: "One sentence is enough.", short: "Just a word or two.", explain: "Write 2 or 3 sentences, like on the exam.", calc: "Work it out on paper, then type your answer.", mc: "Pick one." };
   const MISTAKES = { concept: "Didn’t get the idea", vocab: "Forgot the word", math: "Math", units: "Units", careless: "Careless" };
   const unitQs = (n) => D.questions.filter((q) => q.topic.split(".")[0] === String(n));
@@ -39,6 +51,7 @@
   /* ---------- navigation ---------- */
   let quiz = null;
   const PAGES = { home, progress, settings };
+  readyUnits.forEach((u) => (PAGES["unit" + u.n] = () => unitPage(u)));
   function route() {
     let p = location.hash.slice(1) || "home";
     if ((p === "quiz" && !quiz) || (p !== "quiz" && !PAGES[p])) p = "home";
@@ -61,19 +74,28 @@
   function home() {
     const due = dueQs().length, left = E.daysToTest(st), tq = left != null && left >= 0 ? testQs().length : 0;
     const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`;
-    const main = readyUnits.find((u) => u.n === st.unit) || readyUnits[0], k0 = known(unitQs(main.n));
+    const last = st.log.length ? Q[st.log[st.log.length - 1].q] : null, main = last && D.units[last.topic.split(".")[0] - 1];
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
-        <div class="row"><button class="btn main" data-u="${main.n}">${k0 ? "Keep going" : `Start ${NAMES[main.n]}`}</button>${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : `<button class="btn" id="pick">Pick a topic</button>`}</div></div>
-      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<div class="unit" id="u${u.n}"><h2>${NAMES[u.n]}</h2><p class="sub"><b>${CHAPTERS[u.n] || `AP Unit ${u.n}`}</b><br>${CHAPTERS[u.n] ? `AP Unit ${u.n}, ` : ""}${k} of ${qs.length} questions learned</p>
-        <div class="tiles"><button class="tile all" data-u="${u.n}"><span class="arrow">→</span><b>Whole unit</b><small>Mix of all ${u.topics.length} topics</small></button>
-        ${u.topics.map((t) => { const q = D.questions.filter((x) => x.topic === t.id), n = known(q); return `<button class="tile" data-t="${t.id}">${ICON[t.id] || ICON.any}<b>${esc(tn(t))}</b><small>${n ? `${n} of ${q.length} learned` : plural(q.length, "question")}</small></button>`; }).join("")}</div></div>`; }).join("")}
-      <div class="unit"><h2>Coming next</h2><ul class="soon">${D.units.filter((u) => !unitQs(u.n).length).map((u) => `<li><span>${u.n}</span>${NAMES[u.n]}</li>`).join("")}</ul></div>`;
-    if ($("#pick")) $("#pick").onclick = () => $("#u" + main.n).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    $$("[data-u]").forEach((b) => (b.onclick = () => start(NAMES[b.dataset.u], () => E.allowed(st, unitQs(b.dataset.u)))));
-    $$("[data-t]").forEach((b) => (b.onclick = () => start(tn(T[b.dataset.t]), () => D.questions.filter((q) => q.topic === b.dataset.t))));
+        <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
+      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard"><div class="utop"><div><h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p></div>${ICON[u.n]}</div>
+        <p class="sub">${CHAPTERS[u.n]}</p><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
+        <div class="row"><button class="btn main" data-u="${u.n}" aria-label="Start Unit ${u.n}">Start</button><a class="btn" href="#unit${u.n}" aria-label="Unit ${u.n} topics">Topics</a></div></section>`; }).join("")}</div>`;
+    if ($("#pick")) $("#pick").onclick = () => $("#units").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    wire();
     if ($("#test")) $("#test").onclick = () => start("Test practice", testQs);
     if ($("#due")) $("#due").onclick = () => start("Review", dueQs);
+  }
+  function wire() {
+    $$("[data-u]").forEach((b) => (b.onclick = () => start(un(D.units[b.dataset.u - 1]), () => E.allowed(st, unitQs(b.dataset.u)))));
+    $$("[data-t]").forEach((b) => (b.onclick = () => start(tn(T[b.dataset.t]), () => D.questions.filter((q) => q.topic === b.dataset.t))));
+  }
+  function unitPage(u) {
+    const qs = unitQs(u.n), k = known(qs);
+    app.innerHTML = `<a class="link back" href="#home">All units</a><div class="uhead"><div><h1>Unit ${u.n}</h1><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}. ${k} of ${qs.length} questions learned.</p></div>${ICON[u.n]}</div>
+      <div class="tiles"><button class="tile all" data-u="${u.n}"><b>Whole unit</b><small>Mix of all ${u.topics.length} topics</small><span class="arrow">→</span></button>
+      ${u.topics.map((t) => { const q = D.questions.filter((x) => x.topic === t.id), n = known(q); return `<button class="tile" data-t="${t.id}"><small class="num">${t.id}</small><b>${esc(tn(t))}</b><small>${n ? `${n} of ${q.length} learned` : plural(q.length, "question")}</small></button>`; }).join("")}</div>`;
+    wire();
   }
 
   /* ---------- quiz ---------- */
@@ -173,7 +195,7 @@
     if (!r.length) { quiz = null; return go("home"); }
     const more = s.pool().length > 0;
     app.innerHTML = `<section class="done"><h1 class="score">${right} of ${r.length} right</h1>${miss.length ? `<p>Work on these. They come back tomorrow.</p><ul class="missed">${miss.map((x) => `<li>${Q[x.id].q}</li>`).join("")}</ul>` : `<p>You didn’t miss any.</p>`}
-      <div class="row">${more ? `<button class="btn main" id="more">Keep going</button>` : ""}<a class="btn" href="#home">Back to home</a></div></section>`;
+      <div class="row">${more ? `<button class="btn main" id="more">Keep going</button>` : ""}<a class="btn" href="#home">All units</a></div></section>`;
     quiz = null;
     if (more) $("#more").onclick = () => start(s.name, s.pool);
   }
@@ -186,7 +208,8 @@
     const last = (id) => by[id][by[id].length - 1], ids = Object.keys(by).filter((id) => Q[id]).sort((a, b) => last(b).t - last(a).t);
     const bar = (name, n, of, text) => `<div><span>${name}</span><b><i style="width:${(n / of) * 100}%"></i></b><span>${text}</span></div>`;
     app.innerHTML = `<h1>Progress</h1>${ids.length ? "" : `<p>Answer some questions and your results show up here.</p>`}
-      ${readyUnits.map((u) => `<section><h2>${NAMES[u.n]}</h2><div class="bars">${u.topics.map((t) => { const qs = D.questions.filter((q) => q.topic === t.id), k = known(qs); return qs.length ? bar(esc(tn(t)), k, qs.length, `${k} of ${qs.length}`) : ""; }).join("")}</div></section>`).join("")}
+      <section><h2>Units</h2><div class="bars">${readyUnits.map((u) => bar(un(u), known(unitQs(u.n)), unitQs(u.n).length, `${known(unitQs(u.n))} of ${unitQs(u.n).length}`)).join("")}</div></section>
+      ${readyUnits.filter((u) => unitQs(u.n).some((q) => st.cards[q.id])).map((u) => `<section><h2>${un(u)}</h2><div class="bars">${u.topics.map((t) => { const qs = D.questions.filter((q) => q.topic === t.id), k = known(qs); return bar(esc(tn(t)), k, qs.length, `${k} of ${qs.length}`); }).join("")}</div></section>`).join("")}
       ${Object.keys(miss).length ? `<section><h2>Why you miss points</h2><div class="bars">${Object.keys(MISTAKES).map((k) => bar(MISTAKES[k], miss[k] || 0, max, miss[k] || 0)).join("")}</div></section>` : ""}
       ${ids.length ? `<section><h2>Every question so far</h2><div class="hist">${ids.map((id) => `<details><summary><span class="dotr ${last(id).r}"></span><span>${esc(strip(Q[id].q))}</span></summary><ul>${by[id].slice().reverse().map((e) => `<li>${new Date(e.t).toLocaleDateString()}: ${{ right: "right", partial: "almost", wrong: "missed" }[e.r]}${e.m ? ` (${MISTAKES[e.m].toLowerCase()})` : ""}</li>`).join("")}</ul></details>`).join("")}</div></section>` : ""}`;
   }
@@ -194,7 +217,7 @@
   /* ---------- settings ---------- */
   function settings() {
     const has = (u) => u.topics.some((t) => st.covered.includes(t.id));
-    const list = (name, on) => readyUnits.map((u) => `<fieldset data-u="${u.n}"><legend>${NAMES[u.n]}</legend><label class="chk whole"><input type="checkbox"><span>Whole unit</span></label>${u.topics.map((t) => `<label class="chk"><input type="checkbox" name="${name}" value="${t.id}"${on(u, t) ? " checked" : ""}><span>${esc(tn(t))}</span></label>`).join("")}</fieldset>`).join("");
+    const list = (name, on) => readyUnits.map((u) => `<details class="pick"><summary>${un(u)}</summary><fieldset aria-label="${un(u)}"><label class="chk whole"><input type="checkbox"><span>Whole unit</span></label>${u.topics.map((t) => `<label class="chk"><input type="checkbox" name="${name}" value="${t.id}"${on(u, t) ? " checked" : ""}><span>${esc(tn(t))}</span></label>`).join("")}</fieldset></details>`).join("");
     app.innerHTML = `<h1>Settings</h1><p class="hint">Everything here is optional.</p>
       <section><h2>Next test</h2><label>Date<input type="date" id="date" value="${st.testDate}"></label><details${st.testTopics.length ? " open" : ""}><summary>What’s on it</summary>${list("test", (u, t) => st.testTopics.includes(t.id))}</details></section>
       <section><h2>Skip topics</h2><p>Uncheck anything your class hasn’t done yet. Unit quizzes will leave it out.</p><details><summary>Choose topics</summary>${list("cov", (u, t) => !has(u) || st.covered.includes(t.id))}</details></section>

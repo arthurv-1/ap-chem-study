@@ -58,7 +58,7 @@ window.Engine = (function () {
   function checkCalc(q, numText, unitText) {
     const p = parseNum(numText);
     const tol = q.tol == null ? 0.01 : q.tol;
-    const close = (v) => Math.abs(v - q.answer) <= Math.max(Math.abs(q.answer) * tol, 1e-9);
+    const close = (v) => Math.abs(v - q.answer) <= (q.answer ? Math.abs(q.answer) * (tol + 1e-9) : 1e-9);
     const rounded = !!p && q.sf && p.sfMax >= 2 && p.sfMax < q.sf && p.value === Number(q.answer.toPrecision(p.sfMax)); // right, but rounded too far
     const number = !!p && (close(p.value) || rounded);
     const units = !q.units || q.units.map(normUnit).includes(normUnit(unitText));
