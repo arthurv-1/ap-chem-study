@@ -1,6 +1,6 @@
 // All 9 AP Chemistry units and their topics. A unit becomes playable when its question file is loaded in index.html.
-window.APC = window.APC || { units: [], lessons: [], questions: [], figs: {} };
-APC.addUnit = function (u) { APC.lessons.push(...u.lessons); APC.questions.push(...u.questions); };
+window.APC = window.APC || { units: [], lessons: [], questions: [], figs: {}, notes: {} };
+APC.addUnit = function (u) { APC.lessons.push(...u.lessons); APC.questions.push(...u.questions); Object.assign(APC.figs, u.figs); Object.assign(APC.notes, u.notes); };
 (function () {
   const U = (n, name, topics) => APC.units.push({ n, name, topics: topics.split("|").map((t, i) => ({ id: n + "." + (i + 1), name: t })) });
   U(1, "Atomic Structure and Properties", "Moles and Molar Mass|Mass Spectra of Elements|Elemental Composition of Pure Substances|Composition of Mixtures|Atomic Structure and Electron Configuration|Photoelectron Spectroscopy|Periodic Trends|Valence Electrons and Ionic Compounds");

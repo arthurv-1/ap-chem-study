@@ -112,7 +112,7 @@ window.Engine = (function () {
     const due = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due <= d).sort((a, b) => st.cards[a.id].box - st.cards[b.id].box);
     const fresh = mixed.filter((q) => !st.cards[q.id]);
     const rest = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due > d).sort((a, b) => strength(st.cards[a.id]) - strength(st.cards[b.id]));
-    const cap = Math.ceil(n * 0.6), out = [], max = { explain: Math.ceil(n * 0.2), calc: Math.ceil(n * 0.3) }, count = {};
+    const cap = Math.ceil(n * 0.6), out = [], max = { explain: Math.ceil(n * 0.2), calc: Math.ceil(n * 0.3), mc: Math.ceil(n * 0.4) }, count = {};
     const order = [...due.slice(0, cap), ...fresh, ...due.slice(cap), ...rest];
     for (const strict of [true, false]) for (const q of order) { // long questions are limited unless there is nothing else
       if (out.length >= n || out.includes(q) || (strict && max[q.kind] && (count[q.kind] || 0) >= max[q.kind])) continue;
@@ -125,14 +125,14 @@ window.Engine = (function () {
   }
 
   /* ---------- saving ---------- */
-  const blank = () => ({ v: 1, setup: false, unit: 2, topic: "2.1", covered: [], testDate: "", testTopics: [], cards: {}, log: [], lessonsDone: [], changed: 0 });
+  const blank = () => ({ v: 1, setup: false, unit: 2, topic: "2.1", covered: [], testDate: "", testTopics: [], cards: {}, log: [], lessonsDone: [], size: 10, changed: 0 });
   function clean(o) { // never trust an imported file
     if (!o || typeof o !== "object" || o.v !== 1 || !Array.isArray(o.log) || typeof o.cards !== "object" || !o.cards) throw new Error("That isn't a backup from this app.");
     const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x.length < 40) : []);
     const s = blank(), num = (x, d) => (Number.isFinite(x) ? x : d), res = ["right", "partial", "wrong"], types = ["concept", "vocab", "math", "units", "careless"];
     s.setup = !!o.setup; s.unit = Math.min(9, Math.max(1, num(o.unit, 2) | 0)); s.topic = /^\d\.\d+$/.test(o.topic) ? o.topic : s.unit + ".1";
     s.covered = strs(o.covered); s.testTopics = strs(o.testTopics); s.lessonsDone = strs(o.lessonsDone);
-    s.testDate = /^\d{4}-\d\d-\d\d$/.test(o.testDate) ? o.testDate : ""; s.changed = num(o.changed, 0);
+    s.testDate = /^\d{4}-\d\d-\d\d$/.test(o.testDate) ? o.testDate : ""; s.changed = num(o.changed, 0); s.size = [10, 20, 0].includes(o.size) ? o.size : 10;
     for (const [k, c] of Object.entries(o.cards)) if (k.length < 40 && c && typeof c === "object" && Number.isFinite(c.due))
       s.cards[k] = { box: Math.min(4, Math.max(0, num(c.box, 0) | 0)), seen: num(c.seen, 1), right: num(c.right, 0), due: c.due, last: num(c.last, 0), lastResult: res.includes(c.lastResult) ? c.lastResult : "wrong" };
     s.log = o.log.filter((e) => e && typeof e.q === "string" && Number.isFinite(e.t) && res.includes(e.r)).map((e) => ({ q: e.q, t: e.t, r: e.r, m: types.includes(e.m) ? e.m : null }));
