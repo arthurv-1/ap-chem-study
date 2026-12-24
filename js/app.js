@@ -6,6 +6,8 @@
   const Q = Object.fromEntries(D.questions.map((q) => [q.id, q])), L = Object.fromEntries(D.lessons.map((l) => [l.id, l]));
   const T = Object.fromEntries(D.units.flatMap((u) => u.topics).map((t) => [t.id, t]));
   const NAMES = { 1: "Atoms", 2: "Bonding", 3: "Forces, Gases and Solutions", 4: "Reactions", 5: "Kinetics", 6: "Thermochemistry", 7: "Equilibrium", 8: "Acids and Bases", 9: "Entropy and Electrochemistry" };
+  const SHORT = { "2.1": "Types of bonds", "2.2": "Bond length and energy", "2.3": "Ionic solids", "2.4": "Metals and alloys", "2.5": "Lewis diagrams", "2.6": "Resonance and formal charge", "2.7": "Shapes and hybridization" };
+  const tn = (t) => SHORT[t.id] || t.name;
   const HOW = { vocab: "One sentence is enough.", short: "Just a word or two.", explain: "Write 2 or 3 sentences, like on the exam.", calc: "Work it out on paper, then type your answer.", mc: "Pick one." };
   const MISTAKES = { concept: "Didn’t get the idea", vocab: "Forgot the word", math: "Math", units: "Units", careless: "Careless" };
   const unitQs = (n) => D.questions.filter((q) => q.topic.split(".")[0] === String(n));
@@ -47,16 +49,14 @@
   function home() {
     const due = dueQs().length, left = E.daysToTest(st), tq = left != null && left >= 0 ? testQs().length : 0;
     const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`;
-    app.innerHTML = `<h1 class="title">AP Chem Made <u>Easy</u></h1><p class="tag">Tap a unit. Questions start right away.</p>
+    app.innerHTML = `<h1 class="title">AP Chem Made <u>Easy</u></h1><p class="tag">Pick something and start answering.</p>
       ${tq || due ? `<div class="quick">${tq ? `<button class="btn main" id="test">Test ${when}: practice for it</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}</div>` : ""}
-      <ul class="units">${D.units.map((u) => {
-        const qs = unitQs(u.n);
-        if (!qs.length) return `<li class="soon"><span class="n">${u.n}</span><span class="nm">${NAMES[u.n]}</span><span class="st">Coming soon</span></li>`;
-        return `<li><button class="unit" data-u="${u.n}"><span class="n">${u.n}</span><span class="nm">${NAMES[u.n]}</span><span class="st">${known(qs)} of ${qs.length} learned</span></button>
-          <details><summary>Pick one topic</summary>${u.topics.map((t) => `<button class="topic" data-t="${t.id}">${esc(t.name)}</button>`).join("")}</details></li>`;
-      }).join("")}</ul>`;
+      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section><div class="uhead"><span class="num">${u.n}</span><div><h2>${NAMES[u.n]}</h2><p>${k ? `${k} of ${qs.length} learned` : `${qs.length} questions`}</p></div></div>
+        <button class="btn main start" data-u="${u.n}">${k ? "Keep going" : "Start"}</button>
+        <p class="or">Or pick one topic</p><div class="topics">${u.topics.map((t) => `<button class="topic" data-t="${t.id}">${esc(tn(t))}</button>`).join("")}</div></section>`; }).join("")}
+      <h2 class="later">Coming soon</h2><ul class="soon">${D.units.filter((u) => !unitQs(u.n).length).map((u) => `<li><span class="num">${u.n}</span>${NAMES[u.n]}</li>`).join("")}</ul>`;
     $$("[data-u]").forEach((b) => (b.onclick = () => start(NAMES[b.dataset.u], () => E.allowed(st, unitQs(b.dataset.u)))));
-    $$("[data-t]").forEach((b) => (b.onclick = () => start(T[b.dataset.t].name, () => D.questions.filter((q) => q.topic === b.dataset.t))));
+    $$("[data-t]").forEach((b) => (b.onclick = () => start(tn(T[b.dataset.t]), () => D.questions.filter((q) => q.topic === b.dataset.t))));
     if ($("#test")) $("#test").onclick = () => start("Test practice", testQs);
     if ($("#due")) $("#due").onclick = () => start("Review", dueQs);
   }
@@ -86,8 +86,8 @@
       calc: `<div class="calc${q.units ? "" : " one"}"><label>Number<input id="a" type="text" autocomplete="off"></label>${q.units ? `<label>Units<input id="u" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>` : ""}</div>`,
       mc: `<div class="mc">${(q.choices || []).map((c, i) => `<button type="button" class="btn" data-c="${i}">${c}</button>`).join("")}</div>`,
     }[form];
-    stage.innerHTML = `<form class="q">${it.retry ? `<p class="hint">You missed this one earlier. Try it again.</p>` : ""}<p class="qt">${q.q}</p><p class="hint">${HOW[form]}${q.sf ? " Sig figs count." : ""}</p>${input}
-      ${q.kind === "mc" ? "" : `<div class="row"><button class="btn main">Check</button><button type="button" class="btn" id="idk">I don’t know</button></div>`}</form>${lesson(L[q.lesson])}<div id="fb" aria-live="polite"></div>`;
+    stage.innerHTML = `<form class="q card">${it.retry ? `<p class="hint">You missed this one earlier. Try it again.</p>` : ""}<p class="qt">${q.q}</p><p class="hint">${HOW[form]}${q.sf ? " Sig figs count." : ""}</p>${input}
+      ${q.kind === "mc" ? "" : `<div class="row"><button class="btn main">Check</button><button type="button" class="btn" id="idk">I don’t know</button></div>`}${lesson(L[q.lesson])}</form><div id="fb" aria-live="polite"></div>`;
     const f = $("form", stage), a = $("#a");
     if (a) { a.setAttribute("aria-label", q.kind === "calc" ? "Number" : "Your answer"); if (matchMedia("(pointer:fine)").matches) a.focus(); if (a.tagName === "TEXTAREA") a.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) f.requestSubmit(); }; }
     const lock = () => { $$("input,textarea,button", f).forEach((x) => (x.disabled = true)); const r = $(".row", f); if (r) r.hidden = true; $(".help", stage).open = false; };
@@ -112,7 +112,7 @@
   }
 
   function grade(q, it) {
-    $("#fb").innerHTML = `<section class="fb"><h2>Did you say these?</h2><p class="hint">Check each one your answer really says. This is how the exam gives points.</p>
+    $("#fb").innerHTML = `<section class="fb card"><h2>Did you say these?</h2><p class="hint">Check each one your answer really says. This is how the exam gives points.</p>
       ${q.rubric.map((r) => `<label class="chk"><input type="checkbox"><span>${r}</span></label>`).join("")}<button class="btn main" id="grade">Done</button></section>`;
     $("#fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
     $("#grade").onclick = () => { const n = $$("#fb input:checked").length, k = q.rubric.length; feedback(q, it, { result: n === k ? "right" : n * 2 >= k ? "partial" : "wrong", mistake: "concept", score: `${n} of ${k} points` }); };
@@ -138,7 +138,7 @@
       if (r.parts && r.parts.length && result !== "right") detail = `<p>What your answer needed:</p><ul class="ticks">${r.parts.map((p) => tick(p.ok, p.label)).join("")}</ul>`;
       const head = r.skipped && result === "wrong" ? "Here’s the answer" : { right: "Right!", partial: "Almost", wrong: "Not quite" }[result];
       const auto = (q.kind === "vocab" || q.kind === "short") && !r.skipped;
-      $("#fb").innerHTML = `<section class="fb ${result}"><h2>${head}${r.score ? `: ${r.score}` : ""}</h2>${detail}
+      $("#fb").innerHTML = `<section class="fb card ${result}"><h2>${head}${r.score ? `: ${r.score}` : ""}</h2>${detail}
         ${q.kind === "calc" ? `<ol>${q.steps.map((x) => `<li>${x}</li>`).join("")}</ol>` : q.model ? `<p class="model"><b>Answer:</b> ${q.model[0].toUpperCase() + q.model.slice(1)}</p>` : ""}
         <p>${q.why}</p>${q.flag ? `<p class="hint"><b>Check with your teacher:</b> ${q.flag}</p>` : ""}
         ${result === "right" ? "" : `<div role="group" aria-label="What went wrong"><p class="hint">What went wrong?</p><div class="chips">${Object.entries(MISTAKES).map(([k, v]) => `<button type="button" data-m="${k}" aria-pressed="${k === mistake}">${v}</button>`).join("")}</div></div>`}
@@ -157,8 +157,8 @@
     const s = quiz, r = s.results.filter((x) => x && !x.retry), right = r.filter((x) => x.r === "right").length, miss = r.filter((x) => x.r !== "right");
     if (!r.length) { quiz = null; return go("home"); }
     const more = s.pool().length > 0;
-    app.innerHTML = `<h1 class="score">${right} of ${r.length} right</h1>${miss.length ? `<p>Work on these. They come back tomorrow.</p><ul class="missed">${miss.map((x) => `<li>${Q[x.id].q}</li>`).join("")}</ul>` : `<p>You didn’t miss any.</p>`}
-      <div class="row">${more ? `<button class="btn main" id="more">Keep going</button>` : ""}<a class="btn" href="#home">Pick another unit</a></div>`;
+    app.innerHTML = `<section class="done"><h1 class="score">${right} of ${r.length} right</h1>${miss.length ? `<p>Work on these. They come back tomorrow.</p><ul class="missed">${miss.map((x) => `<li>${Q[x.id].q}</li>`).join("")}</ul>` : `<p>You didn’t miss any.</p>`}
+      <div class="row">${more ? `<button class="btn main" id="more">Keep going</button>` : ""}<a class="btn" href="#home">Back to home</a></div></section>`;
     quiz = null;
     if (more) $("#more").onclick = () => start(s.name, s.pool);
   }
@@ -171,15 +171,15 @@
     const last = (id) => by[id][by[id].length - 1], ids = Object.keys(by).filter((id) => Q[id]).sort((a, b) => last(b).t - last(a).t);
     const bar = (name, n, of, text) => `<div><span>${name}</span><b><i style="width:${(n / of) * 100}%"></i></b><span>${text}</span></div>`;
     app.innerHTML = `<h1>Progress</h1>${ids.length ? "" : `<p>Answer some questions and your results show up here.</p>`}
-      ${readyUnits.map((u) => `<h2>${NAMES[u.n]}</h2><div class="bars">${u.topics.map((t) => { const qs = D.questions.filter((q) => q.topic === t.id), k = known(qs); return qs.length ? bar(esc(t.name), k, qs.length, `${k} of ${qs.length}`) : ""; }).join("")}</div>`).join("")}
-      ${Object.keys(miss).length ? `<h2>Why you miss points</h2><div class="bars">${Object.keys(MISTAKES).map((k) => bar(MISTAKES[k], miss[k] || 0, max, miss[k] || 0)).join("")}</div>` : ""}
-      ${ids.length ? `<h2>Every question so far</h2><div class="hist">${ids.map((id) => `<details><summary><span class="dotr ${last(id).r}"></span><span>${esc(strip(Q[id].q))}</span></summary><ul>${by[id].slice().reverse().map((e) => `<li>${new Date(e.t).toLocaleDateString()}: ${{ right: "right", partial: "almost", wrong: "missed" }[e.r]}${e.m ? ` (${MISTAKES[e.m].toLowerCase()})` : ""}</li>`).join("")}</ul></details>`).join("")}</div>` : ""}`;
+      ${readyUnits.map((u) => `<section><h2>${NAMES[u.n]}</h2><div class="bars">${u.topics.map((t) => { const qs = D.questions.filter((q) => q.topic === t.id), k = known(qs); return qs.length ? bar(esc(tn(t)), k, qs.length, `${k} of ${qs.length}`) : ""; }).join("")}</div></section>`).join("")}
+      ${Object.keys(miss).length ? `<section><h2>Why you miss points</h2><div class="bars">${Object.keys(MISTAKES).map((k) => bar(MISTAKES[k], miss[k] || 0, max, miss[k] || 0)).join("")}</div></section>` : ""}
+      ${ids.length ? `<section><h2>Every question so far</h2><div class="hist">${ids.map((id) => `<details><summary><span class="dotr ${last(id).r}"></span><span>${esc(strip(Q[id].q))}</span></summary><ul>${by[id].slice().reverse().map((e) => `<li>${new Date(e.t).toLocaleDateString()}: ${{ right: "right", partial: "almost", wrong: "missed" }[e.r]}${e.m ? ` (${MISTAKES[e.m].toLowerCase()})` : ""}</li>`).join("")}</ul></details>`).join("")}</div></section>` : ""}`;
   }
 
   /* ---------- settings ---------- */
   function settings() {
     const has = (u) => u.topics.some((t) => st.covered.includes(t.id));
-    const list = (name, on) => readyUnits.map((u) => `<fieldset data-u="${u.n}"><legend>${NAMES[u.n]}</legend><label class="chk whole"><input type="checkbox"><span>Whole unit</span></label>${u.topics.map((t) => `<label class="chk"><input type="checkbox" name="${name}" value="${t.id}"${on(u, t) ? " checked" : ""}><span>${esc(t.name)}</span></label>`).join("")}</fieldset>`).join("");
+    const list = (name, on) => readyUnits.map((u) => `<fieldset data-u="${u.n}"><legend>${NAMES[u.n]}</legend><label class="chk whole"><input type="checkbox"><span>Whole unit</span></label>${u.topics.map((t) => `<label class="chk"><input type="checkbox" name="${name}" value="${t.id}"${on(u, t) ? " checked" : ""}><span>${esc(tn(t))}</span></label>`).join("")}</fieldset>`).join("");
     app.innerHTML = `<h1>Settings</h1><p class="hint">Everything here is optional.</p>
       <section><h2>Next test</h2><label>Date<input type="date" id="date" value="${st.testDate}"></label><details${st.testTopics.length ? " open" : ""}><summary>What’s on it</summary>${list("test", (u, t) => st.testTopics.includes(t.id))}</details></section>
       <section><h2>Skip topics</h2><p>Uncheck anything your class hasn’t done yet. Unit quizzes will leave it out.</p><details><summary>Choose topics</summary>${list("cov", (u, t) => !has(u) || st.covered.includes(t.id))}</details></section>
