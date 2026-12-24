@@ -91,9 +91,8 @@ window.Engine = (function () {
   const STRENGTH = [0.1, 0.4, 0.7, 0.9, 1];
   const strength = (c) => (c ? STRENGTH[c.box] : 0);
 
-  /* ---------- building a session ---------- */
-  const MIN = { vocab: 0.75, short: 1, mc: 0.75, calc: 2, explain: 2.5 };
-  const LESSON_MIN = 3, TEST_SOON = 7;
+  /* ---------- building a quiz ---------- */
+  const TEST_SOON = 7;
   const covered = (st) => new Set(st.covered);
   function daysToTest(st, t) { return st.testDate ? dateToDay(st.testDate) - today(t) : null; }
   function testIsClose(st, t) { const d = daysToTest(st, t); return d != null && d >= 0 && d <= TEST_SOON && st.testTopics.length > 0; }
@@ -103,50 +102,26 @@ window.Engine = (function () {
     const avg = (a) => (a.length ? a.reduce((s, q) => s + strength(st.cards[q.id]), 0) / a.length : 0);
     return { total: qs.length, seen: seen.length, mastery: avg(qs), seenStrength: avg(seen) };
   }
-  function buildSession(st, data, minutes, t) {
-    minutes = minutes || 15;
-    const cov = covered(st), d = today(t), done = new Set(st.lessonsDone), out = [], used = new Set();
-    const close = testIsClose(st, t), test = new Set(st.testTopics);
-    const pri = (topic) => (close && test.has(topic) ? 0 : 1);
-    const pool = data.questions.filter((q) => cov.has(q.topic) && done.has(q.lesson));
-    let time = 0;
-    const add = (q, tag) => { if (used.has(q.id)) return; used.add(q.id); out.push({ type: "q", id: q.id, tag }); time += MIN[q.kind]; };
-    const wordy = (q) => (q.kind === "vocab" || q.kind === "short" || q.kind === "explain" ? 0 : 1);
-
-    // 1. due reviews (leave room for the rest)
-    const waiting = data.lessons.filter((l) => cov.has(l.topic) && !done.has(l.id))
-      .sort((a, b) => pri(a.topic) - pri(b.topic) || (b.topic === st.topic) - (a.topic === st.topic));
-    const nextLesson = waiting[0];
-    const teach = (l) => {
-      out.push({ type: "lesson", id: l.id, tag: "New" }); time += LESSON_MIN;
-      data.questions.filter((q) => q.lesson === l.id).forEach((q) => { if (time + MIN[q.kind] <= minutes + 1) add(q, "New"); });
-    };
-    const dueCap = nextLesson ? minutes * 0.45 : minutes * 0.7;
-    pool.filter((q) => st.cards[q.id] && st.cards[q.id].due <= d)
-      .sort((a, b) => pri(a.topic) - pri(b.topic) || st.cards[a.id].box - st.cards[b.id].box || st.cards[a.id].due - st.cards[b.id].due)
-      .forEach((q) => { if (time + MIN[q.kind] <= dueCap) add(q, "Review"); });
-
-    // 2. weakest topic
-    const started = [...new Set(pool.filter((q) => st.cards[q.id]).map((q) => q.topic))];
-    started.sort((a, b) => pri(a) - pri(b) || topicStats(st, data, a).seenStrength - topicStats(st, data, b).seenStrength);
-    if (started.length && topicStats(st, data, started[0]).seenStrength < 0.95) {
-      const cap = time + minutes * 0.25;
-      pool.filter((q) => q.topic === started[0])
-        .sort((a, b) => strength(st.cards[a.id]) - strength(st.cards[b.id]) || wordy(a) - wordy(b))
-        .forEach((q) => { if (time + MIN[q.kind] <= cap) add(q, "Weakest topic"); });
+  function allowed(st, qs) { // leave out topics the student unchecked; a unit with nothing chosen counts as all covered
+    const cov = covered(st), units = new Set(st.covered.map((t) => t.split(".")[0]));
+    return qs.filter((q) => !units.has(q.topic.split(".")[0]) || cov.has(q.topic));
+  }
+  function quiz(st, qs, n, t, rand) { // n question ids: due reviews (up to 60%), then new ones, then the rest
+    rand = rand || Math.random;
+    const d = today(t), mixed = qs.map((q) => [rand(), q]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const due = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due <= d).sort((a, b) => st.cards[a.id].box - st.cards[b.id].box);
+    const fresh = mixed.filter((q) => !st.cards[q.id]);
+    const rest = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due > d).sort((a, b) => strength(st.cards[a.id]) - strength(st.cards[b.id]));
+    const cap = Math.ceil(n * 0.6), out = [], max = { explain: Math.ceil(n * 0.2), calc: Math.ceil(n * 0.3) }, count = {};
+    const order = [...due.slice(0, cap), ...fresh, ...due.slice(cap), ...rest];
+    for (const strict of [true, false]) for (const q of order) { // long questions are limited unless there is nothing else
+      if (out.length >= n || out.includes(q) || (strict && max[q.kind] && (count[q.kind] || 0) >= max[q.kind])) continue;
+      out.push(q); count[q.kind] = (count[q.kind] || 0) + 1;
     }
-
-    // 3. something new: one lesson, then its questions
-    if (nextLesson) teach(nextLesson);
-
-    // 4. fill the remaining time: unseen questions first, wording before math, then oldest practice
-    pool.filter((q) => !used.has(q.id))
-      .sort((a, b) => pri(a.topic) - pri(b.topic) || !!st.cards[a.id] - !!st.cards[b.id] || strength(st.cards[a.id]) - strength(st.cards[b.id]) || wordy(a) - wordy(b))
-      .forEach((q) => { if (time + MIN[q.kind] <= minutes) add(q, "Practice"); });
-
-    // 5. early on there is little to review, so use the time for the next lesson
-    waiting.slice(1).forEach((l) => { if (time + LESSON_MIN + 2 <= minutes) teach(l); });
-    return { items: out, minutes: Math.round(time) };
+    const slow = (q) => (q.kind === "explain" ? 2 : q.kind === "calc" ? 1 : 0);
+    const quick = out.filter((q) => !slow(q)), long = out.filter((q) => slow(q)).sort((a, b) => slow(a) - slow(b)), mix = quick.splice(0, 2); // open with two quick ones, then spread the long ones out
+    while (quick.length || long.length) { if (long.length) mix.push(long.shift()); mix.push(...quick.splice(0, Math.max(1, Math.round(quick.length / (long.length + 1))))); }
+    return mix.map((q) => q.id);
   }
 
   /* ---------- saving ---------- */
@@ -174,5 +149,5 @@ window.Engine = (function () {
     s.setup = a.setup || b.setup;
     return s;
   }
-  return { today, norm, has, checkText, parseNum, checkCalc, schedule, strength, topicStats, buildSession, daysToTest, testIsClose, blank, clean, merge, GAP };
+  return { today, norm, has, checkText, parseNum, checkCalc, schedule, strength, topicStats, allowed, quiz, daysToTest, testIsClose, blank, clean, merge, GAP };
 })();
