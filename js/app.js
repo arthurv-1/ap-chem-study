@@ -74,8 +74,9 @@
   const dueQs = () => { const d = E.today(); return E.allowed(st, D.questions).filter((q) => st.cards[q.id] && st.cards[q.id].due <= d); };
   const testQs = () => E.allowed(st, D.questions).filter((q) => st.testTopics.includes(q.topic));
   const GLOW = [["#8f7cf5", "#5b7cff"], ["#3f8cff", "#6fdc9c"], ["#6fdc9c", "#a98bf5"]];
+  const glowOf = (n) => GLOW[(n - 1 + Math.floor((n - 1) / 3)) % 3];
   function glow(n) { // a streak of light that follows the unit's graph
-    const f = window.APC_SHAPES[n], [a, b] = GLOW[(n - 1 + Math.floor((n - 1) / 3)) % 3];
+    const f = window.APC_SHAPES[n], [a, b] = glowOf(n);
     let d = ""; for (let i = 0; i <= 60; i++) { const u = -0.1 + i * 0.02; d += `${i ? "L" : "M"}${(u * 320).toFixed(1)} ${(146 - 112 * Math.min(f(u), 1.6)).toFixed(1)}`; }
     return `<svg class="glow" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g${n}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><g stroke="url(#g${n})"><path class="g1" d="${d}"/><path class="g2" d="${d}"/></g><path class="g3" d="${d}"/></svg>`;
   }
@@ -86,11 +87,12 @@
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
         <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
-      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
+      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
         <h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
         <div class="row"><button class="btn main" data-u="${u.n}" aria-label="Start Unit ${u.n}">Start</button><a class="btn" href="#unit${u.n}" aria-label="Unit ${u.n} topics and notes">Topics and notes</a></div></section>`; }).join("")}</div>`;
     if ($("#pick")) $("#pick").onclick = () => $("#units").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     wire();
+    $$(".ucard").forEach((c) => (c.onpointermove = (e) => { const r = c.getBoundingClientRect(); c.style.setProperty("--x", `${e.clientX - r.left}px`); c.style.setProperty("--y", `${e.clientY - r.top}px`); }));
     if ($("#test")) $("#test").onclick = () => start("Test practice", testQs);
     if ($("#due")) $("#due").onclick = () => start("Review", dueQs);
   }
