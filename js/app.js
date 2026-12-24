@@ -56,6 +56,8 @@
     let p = location.hash.slice(1) || "home";
     if ((p === "quiz" && !quiz) || (p !== "quiz" && !PAGES[p])) p = "home";
     document.body.dataset.page = p;
+    const of = p === "quiz" ? new Set(quiz.items.map((x) => Q[x.id].topic.split(".")[0])) : null; // the ribbon takes the shape of the unit you're in
+    document.body.dataset.curve = of ? (of.size === 1 ? [...of][0] : "home") : (p.match(/^(?:unit|notes)(\d+)/) || [0, p])[1];
     p === "quiz" ? show() : PAGES[p]();
     window.scrollTo(0, 0);
   }
@@ -94,22 +96,23 @@
   const qsOf = (t) => D.questions.filter((q) => q.topic === t.id);
   function unitPage(u) {
     const qs = unitQs(u.n), k = known(qs);
-    app.innerHTML = `<a class="link back" href="#home">All units</a><div class="ulay">
-      <section class="upanel">${ICON[u.n]}<h1>Unit ${u.n}</h1><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p>
+    app.innerHTML = `<a class="link back" href="#home">All units</a>
+      <div class="hero"><h1 class="title">Unit ${u.n}<br><u>${NAMES[u.n]}</u></h1><p class="tag">${CHAPTERS[u.n]}</p>
         <div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div><p class="sub">${k} of ${qs.length} questions learned</p>
-        <button class="btn main" data-u="${u.n}">Quiz the whole unit</button><a class="btn" href="#notes${u.n}">Review the whole unit</a>
-        <div class="seg" role="group" aria-label="Questions in each quiz"><span>Questions</span>${[[10, "10"], [20, "20"], [0, "All"]].map(([n, x]) => `<button data-n="${n}" aria-pressed="${st.size === n}">${x}</button>`).join("")}</div></section>
+        <div class="row"><button class="btn main" data-u="${u.n}">Quiz the whole unit</button><a class="btn" href="#notes${u.n}">Review the whole unit</a></div>
+        <div class="seg" role="group" aria-label="Questions in each quiz"><span>Questions per quiz</span>${[[10, "10"], [20, "20"], [0, "All"]].map(([n, x]) => `<button data-n="${n}" aria-pressed="${st.size === n}">${x}</button>`).join("")}</div></div>
       <ul class="tlist">${u.topics.map((t) => { const q = qsOf(t), n = known(q); return `<li><span class="num">${t.id}</span><div class="tname"><b>${esc(tn(t))}</b><small>${n ? `${n} of ${q.length} learned` : plural(q.length, "question")}</small></div>
-        <a class="btn" href="#notes${t.id}" aria-label="Notes: ${esc(tn(t))}">Notes</a><button class="btn quizb" data-t="${t.id}" aria-label="Quiz: ${esc(tn(t))}">Quiz</button></li>`; }).join("")}</ul></div>`;
+        <a class="btn" href="#notes${t.id}" aria-label="Notes: ${esc(tn(t))}">Notes</a><button class="btn quizb" data-t="${t.id}" aria-label="Quiz: ${esc(tn(t))}">Quiz</button></li>`; }).join("")}</ul>`;
     wire();
     $$("[data-n]").forEach((b) => (b.onclick = () => { st.size = +b.dataset.n; save(); $$("[data-n]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
   }
 
   /* ---------- notes ---------- */
+  const accent = (x) => { const w = x.split(" "), z = w.pop(); return /^[A-Za-z]{2,}$/.test(z) ? `${esc(w.join(" "))} <u>${z}</u>`.trim() : esc(x); }; // last word in the title style
   const know = (n) => `<ul class="know">${n.points.map((p) => `<li>${p}</li>`).join("")}</ul><p class="trap"><b>Watch out</b>${n.trap}</p>`;
   function topicNotes(u, t, nextT) {
     const ls = D.lessons.filter((l) => l.topic === t.id), n = D.notes[t.id], q = qsOf(t);
-    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><p class="num">${t.id}</p><h1>${esc(tn(t))}</h1>
+    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><p class="num">${t.id}</p><h1 class="title">${accent(tn(t))}</h1></div>
       ${ls.map((l) => `${ls.length > 1 ? `<h2>${l.title}</h2>` : ""}${l.body.map((p) => `<p>${p}</p>`).join("")}${figure(l.fig)}`).join("")}${figure(n.fig)}
       <h2>Know this</h2>${know(n)}
       <h2>Key words</h2><dl>${ls.flatMap((l) => l.terms).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
@@ -118,7 +121,7 @@
     wire();
   }
   function unitNotes(u) {
-    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><h1>Unit ${u.n} review</h1><p>The most important points from every topic. Read it before a test, then quiz yourself.</p>
+    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><h1 class="title">Unit ${u.n} <u>review</u></h1><p class="tag">The most important points from every topic. Read it before a test, then quiz yourself.</p></div>
       <div class="jump">${u.topics.map((t) => `<button data-j="${t.id}">${esc(tn(t))}</button>`).join("")}</div>
       ${u.topics.map((t) => { const n = D.notes[t.id], f = n.fig || (D.lessons.find((l) => l.topic === t.id && l.fig) || {}).fig; return `<section class="rev" id="r${t.id}"><h2><span class="num">${t.id}</span>${esc(tn(t))}</h2>${know(n)}${figure(f)}<a class="link" href="#notes${t.id}">Full notes for ${t.id}</a></section>`; }).join("")}
       <div class="row"><button class="btn main" data-u="${u.n}">Quiz the whole unit</button><a class="btn" href="#unit${u.n}">Back to Unit ${u.n}</a></div></article>`;
@@ -222,7 +225,7 @@
     const s = quiz, r = s.results.filter((x) => x && !x.retry), right = r.filter((x) => x.r === "right").length, miss = r.filter((x) => x.r !== "right");
     if (!r.length) { quiz = null; return go("home"); }
     const more = s.pool().length > 0;
-    app.innerHTML = `<section class="done"><h1 class="score">${right} of ${r.length} right</h1>${miss.length ? `<p>Work on these. They come back tomorrow.</p><ul class="missed">${miss.map((x) => `<li>${Q[x.id].q}</li>`).join("")}</ul><p class="hint">Notes for what you missed:</p><div class="row">${[...new Set(miss.map((x) => Q[x.id].topic))].map((t) => `<a class="btn" href="#notes${t}">${esc(tn(T[t]))}</a>`).join("")}</div>` : `<p>You didn’t miss any.</p>`}
+    app.innerHTML = `<section class="done"><h1 class="score">${right} of ${r.length} <u>right</u></h1>${miss.length ? `<p>Work on these. They come back tomorrow.</p><ul class="missed">${miss.map((x) => `<li>${Q[x.id].q}</li>`).join("")}</ul><p class="hint">Notes for what you missed:</p><div class="row">${[...new Set(miss.map((x) => Q[x.id].topic))].map((t) => `<a class="btn" href="#notes${t}">${esc(tn(T[t]))}</a>`).join("")}</div>` : `<p>You didn’t miss any.</p>`}
       <div class="row">${more ? `<button class="btn main" id="more">Keep going</button>` : ""}<a class="btn" href="#home">All units</a></div></section>`;
     quiz = null;
     if (more) $("#more").onclick = () => start(s.name, s.pool);
@@ -235,7 +238,7 @@
     const max = Math.max(1, ...Object.values(miss)), by = {}; st.log.forEach((e) => (by[e.q] = by[e.q] || []).push(e));
     const last = (id) => by[id][by[id].length - 1], ids = Object.keys(by).filter((id) => Q[id]).sort((a, b) => last(b).t - last(a).t);
     const bar = (name, n, of, text) => `<div><span>${name}</span><b><i style="width:${(n / of) * 100}%"></i></b><span>${text}</span></div>`;
-    app.innerHTML = `<h1>Progress</h1>${ids.length ? "" : `<p>Answer some questions and your results show up here.</p>`}
+    app.innerHTML = `<div class="hero"><h1 class="title">Your <u>progress</u></h1>${ids.length ? "" : `<p class="tag">Answer some questions and your results show up here.</p>`}</div>
       <section><h2>Units</h2><div class="bars">${readyUnits.map((u) => bar(un(u), known(unitQs(u.n)), unitQs(u.n).length, `${known(unitQs(u.n))} of ${unitQs(u.n).length}`)).join("")}</div></section>
       ${readyUnits.filter((u) => unitQs(u.n).some((q) => st.cards[q.id])).map((u) => `<section><h2>${un(u)}</h2><div class="bars">${u.topics.map((t) => { const qs = D.questions.filter((q) => q.topic === t.id), k = known(qs); return bar(esc(tn(t)), k, qs.length, `${k} of ${qs.length}`); }).join("")}</div></section>`).join("")}
       ${Object.keys(miss).length ? `<section><h2>Why you miss points</h2><div class="bars">${Object.keys(MISTAKES).map((k) => bar(MISTAKES[k], miss[k] || 0, max, miss[k] || 0)).join("")}</div></section>` : ""}
@@ -246,7 +249,7 @@
   function settings() {
     const has = (u) => u.topics.some((t) => st.covered.includes(t.id));
     const list = (name, on) => readyUnits.map((u) => `<details class="pick"><summary>${un(u)}</summary><fieldset aria-label="${un(u)}"><label class="chk whole"><input type="checkbox"><span>Whole unit</span></label>${u.topics.map((t) => `<label class="chk"><input type="checkbox" name="${name}" value="${t.id}"${on(u, t) ? " checked" : ""}><span>${esc(tn(t))}</span></label>`).join("")}</fieldset></details>`).join("");
-    app.innerHTML = `<h1>Settings</h1><p class="hint">Everything here is optional.</p>
+    app.innerHTML = `<div class="hero"><h1 class="title">Your <u>settings</u></h1><p class="tag">Everything here is optional.</p></div>
       <section><h2>Next test</h2><label>Date<input type="date" id="date" value="${st.testDate}"></label><details${st.testTopics.length ? " open" : ""}><summary>What’s on it</summary>${list("test", (u, t) => st.testTopics.includes(t.id))}</details></section>
       <section><h2>Skip topics</h2><p>Uncheck anything your class hasn’t done yet. Unit quizzes will leave it out.</p><details><summary>Choose topics</summary>${list("cov", (u, t) => !has(u) || st.covered.includes(t.id))}</details></section>
       <section><h2>Move to another device</h2><p>Your progress stays on this device. Export it here, then import it on the other one. Both get combined.</p>
