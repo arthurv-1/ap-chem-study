@@ -19,6 +19,7 @@
     "2.7": svg('<path d="M32 22V8M29 26 15 36M35 26l14 10M32 28v10"/>' + ring(32, 24, 4) + dot(32, 6, 3.4) + dot(12, 38, 3.4) + dot(52, 38, 3.4) + dot(32, 42, 3.4)),
   };
   const tn = (t) => SHORT[t.id] || t.name;
+  const CHAPTERS = { 2: "Chapters 8 and 9" }; // class textbook chapters for each AP unit
   const HOW = { vocab: "One sentence is enough.", short: "Just a word or two.", explain: "Write 2 or 3 sentences, like on the exam.", calc: "Work it out on paper, then type your answer.", mc: "Pick one." };
   const MISTAKES = { concept: "Didn’t get the idea", vocab: "Forgot the word", math: "Math", units: "Units", careless: "Careless" };
   const unitQs = (n) => D.questions.filter((q) => q.topic.split(".")[0] === String(n));
@@ -64,7 +65,7 @@
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
         <div class="row"><button class="btn main" data-u="${main.n}">${k0 ? "Keep going" : `Start ${NAMES[main.n]}`}</button>${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : `<button class="btn" id="pick">Pick a topic</button>`}</div></div>
-      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<div class="unit" id="u${u.n}"><h2>${NAMES[u.n]}</h2><p class="sub">Unit ${u.n}, ${k} of ${qs.length} questions learned</p>
+      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<div class="unit" id="u${u.n}"><h2>${NAMES[u.n]}</h2><p class="sub"><b>${CHAPTERS[u.n] || `AP Unit ${u.n}`}</b><br>${CHAPTERS[u.n] ? `AP Unit ${u.n}, ` : ""}${k} of ${qs.length} questions learned</p>
         <div class="tiles"><button class="tile all" data-u="${u.n}"><span class="arrow">→</span><b>Whole unit</b><small>Mix of all ${u.topics.length} topics</small></button>
         ${u.topics.map((t) => { const q = D.questions.filter((x) => x.topic === t.id), n = known(q); return `<button class="tile" data-t="${t.id}">${ICON[t.id] || ICON.any}<b>${esc(tn(t))}</b><small>${n ? `${n} of ${q.length} learned` : plural(q.length, "question")}</small></button>`; }).join("")}</div></div>`; }).join("")}
       <div class="unit"><h2>Coming next</h2><ul class="soon">${D.units.filter((u) => !unitQs(u.n).length).map((u) => `<li><span>${u.n}</span>${NAMES[u.n]}</li>`).join("")}</ul></div>`;
