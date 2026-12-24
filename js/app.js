@@ -7,6 +7,17 @@
   const T = Object.fromEntries(D.units.flatMap((u) => u.topics).map((t) => [t.id, t]));
   const NAMES = { 1: "Atoms", 2: "Bonding", 3: "Forces, Gases and Solutions", 4: "Reactions", 5: "Kinetics", 6: "Thermochemistry", 7: "Equilibrium", 8: "Acids and Bases", 9: "Entropy and Electrochemistry" };
   const SHORT = { "2.1": "Types of bonds", "2.2": "Bond length and energy", "2.3": "Ionic solids", "2.4": "Metals and alloys", "2.5": "Lewis diagrams", "2.6": "Resonance and formal charge", "2.7": "Shapes and hybridization" };
+  const svg = (x) => `<svg viewBox="0 0 64 48" aria-hidden="true">${x}</svg>`, dot = (x, y, r) => `<circle class="f" cx="${x}" cy="${y}" r="${r || 2.2}"/>`, ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const ICON = {
+    any: svg('<path d="M27 5h10M29 5v14L16 41h32L35 19V5M22 32h20"/>'),
+    "2.1": svg(ring(23, 24, 17) + ring(41, 24, 17) + dot(32, 20) + dot(32, 28)),
+    "2.2": svg('<path class="d" d="M4 14h56"/><path d="M8 3c3 25 6 38 11 38 8 0 9-25 41-25"/>' + dot(19, 41, 3)),
+    "2.3": svg([0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => ((r + c) % 2 ? dot(11 + c * 14, 10 + r * 14, 4) : ring(11 + c * 14, 10 + r * 14, 6))).join("")).join("")),
+    "2.4": svg([0, 1].map((r) => [0, 1, 2].map((c) => ring(13 + c * 19, 14.5 + r * 19, 9)).join("")).join("") + dot(22.5, 24, 3.4) + dot(41.500, 24, 3.4)),
+    "2.5": svg(ring(32, 24, 9) + dot(28, 7) + dot(36, 7) + dot(28, 41) + dot(36, 41) + dot(14, 20) + dot(14, 28) + dot(50, 20) + dot(50, 28)),
+    "2.6": svg('<path d="M32 3 50 13.500v21L32 45 14 34.500v-21z"/><circle class="d" cx="32" cy="24" r="11"/>'),
+    "2.7": svg('<path d="M32 22V8M29 26 15 36M35 26l14 10M32 28v10"/>' + ring(32, 24, 4) + dot(32, 6, 3.4) + dot(12, 38, 3.4) + dot(52, 38, 3.4) + dot(32, 42, 3.4)),
+  };
   const tn = (t) => SHORT[t.id] || t.name;
   const HOW = { vocab: "One sentence is enough.", short: "Just a word or two.", explain: "Write 2 or 3 sentences, like on the exam.", calc: "Work it out on paper, then type your answer.", mc: "Pick one." };
   const MISTAKES = { concept: "Didn’t get the idea", vocab: "Forgot the word", math: "Math", units: "Units", careless: "Careless" };
@@ -49,12 +60,15 @@
   function home() {
     const due = dueQs().length, left = E.daysToTest(st), tq = left != null && left >= 0 ? testQs().length : 0;
     const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`;
-    app.innerHTML = `<h1 class="title">AP Chem Made <u>Easy</u></h1><p class="tag">Pick something and start answering.</p>
-      ${tq || due ? `<div class="quick">${tq ? `<button class="btn main" id="test">Test ${when}: practice for it</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}</div>` : ""}
-      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section><div class="uhead"><span class="num">${u.n}</span><div><h2>${NAMES[u.n]}</h2><p>${k ? `${k} of ${qs.length} learned` : `${qs.length} questions`}</p></div></div>
-        <button class="btn main start" data-u="${u.n}">${k ? "Keep going" : "Start"}</button>
-        <p class="or">Or pick one topic</p><div class="topics">${u.topics.map((t) => `<button class="topic" data-t="${t.id}">${esc(tn(t))}</button>`).join("")}</div></section>`; }).join("")}
-      <h2 class="later">Coming soon</h2><ul class="soon">${D.units.filter((u) => !unitQs(u.n).length).map((u) => `<li><span class="num">${u.n}</span>${NAMES[u.n]}</li>`).join("")}</ul>`;
+    const main = readyUnits.find((u) => u.n === st.unit) || readyUnits[0], k0 = known(unitQs(main.n));
+    app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
+        <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
+        <div class="row"><button class="btn main" data-u="${main.n}">${k0 ? "Keep going" : `Start ${NAMES[main.n]}`}</button>${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : `<button class="btn" id="pick">Pick a topic</button>`}</div></div>
+      ${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<div class="unit" id="u${u.n}"><h2>${NAMES[u.n]}</h2><p class="sub">Unit ${u.n}, ${k} of ${qs.length} questions learned</p>
+        <div class="tiles"><button class="tile all" data-u="${u.n}"><span class="arrow">→</span><b>Whole unit</b><small>Mix of all ${u.topics.length} topics</small></button>
+        ${u.topics.map((t) => { const q = D.questions.filter((x) => x.topic === t.id), n = known(q); return `<button class="tile" data-t="${t.id}">${ICON[t.id] || ICON.any}<b>${esc(tn(t))}</b><small>${n ? `${n} of ${q.length} learned` : plural(q.length, "question")}</small></button>`; }).join("")}</div></div>`; }).join("")}
+      <div class="unit"><h2>Coming next</h2><ul class="soon">${D.units.filter((u) => !unitQs(u.n).length).map((u) => `<li><span>${u.n}</span>${NAMES[u.n]}</li>`).join("")}</ul></div>`;
+    if ($("#pick")) $("#pick").onclick = () => $("#u" + main.n).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     $$("[data-u]").forEach((b) => (b.onclick = () => start(NAMES[b.dataset.u], () => E.allowed(st, unitQs(b.dataset.u)))));
     $$("[data-t]").forEach((b) => (b.onclick = () => start(tn(T[b.dataset.t]), () => D.questions.filter((q) => q.topic === b.dataset.t))));
     if ($("#test")) $("#test").onclick = () => start("Test practice", testQs);

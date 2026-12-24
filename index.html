@@ -9,24 +9,20 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Playfair+Display:ital,wght@1,500&display=swap" crossorigin media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" crossorigin media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body data-page="home">
-<div id="symbols" aria-hidden="true">
-  <svg style="left:5%;top:84px" width="64" height="72" viewBox="0 0 64 72"><path d="M32 4 58 19v30L32 64 6 49V19zM32 13l18 10.500v21M14 44.500v-21"/></svg>
-  <svg style="right:6%;top:350px" width="54" height="66" viewBox="0 0 54 66"><path d="M18 4h18M22 4v20L6 56a4 4 0 0 0 4 6h34a4 4 0 0 0 4-6L32 24V4M13 44h28"/></svg>
-  <svg style="right:7%;top:76px" width="76" height="76" viewBox="0 0 76 76"><ellipse cx="38" cy="38" rx="34" ry="12"/><ellipse cx="38" cy="38" rx="34" ry="12" transform="rotate(60 38 38)"/><ellipse cx="38" cy="38" rx="34" ry="12" transform="rotate(120 38 38)"/><circle cx="38" cy="38" r="3" fill="currentColor"/></svg>
-  <span style="left:7%;top:345px">H₂O</span><span class="wide" style="left:12%;top:540px">ΔH</span><span class="wide" style="right:13%;top:610px">e⁻</span><span class="wide" style="left:6%;top:740px">⇌</span>
-</div>
-<header><a class="brand" href="#home">AP Chem Made <u>Easy</u></a><nav><a href="#progress">Progress</a><a href="#settings">Settings</a></nav></header>
+<canvas id="ribbon" aria-hidden="true"></canvas>
+<header><a class="brand" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.500 19a1.400 1.400 0 0 0 1.200 2h12.600a1.400 1.400 0 0 0 1.200-2L14 9V3M7.500 15h9"/></svg><span>AP Chem made <u>Easy</u></span></a><nav><a href="#progress">Progress</a><a href="#settings">Settings</a></nav></header>
 <main id="app"></main>
 <div id="toast" role="status"></div>
-<script src="data/units.js?v=5"></script>
-<script src="data/figs.js?v=5"></script>
+<script src="data/units.js?v=6"></script>
+<script src="data/figs.js?v=6"></script>
 <!-- To add a unit: drop in data/unit3.js, add its line here, and add it to FILES in sw.js. On every update, raise the ?v= number here and in sw.js -->
-<script src="data/unit2.js?v=5"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="data/unit2.js?v=6"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/ribbon.js?v=6"></script>
 </body>
 </html>
