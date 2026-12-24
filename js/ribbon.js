@@ -13,6 +13,7 @@
     8: (u) => 0.1 + 0.14 * u + 0.66 * sig((u - 0.52) * 24), // titration curve
     9: (u) => 0.86 - 0.12 * u - 0.68 * sig((u - 0.8) * 24), // battery running down
     progress: (u) => 0.06 + 0.86 * Math.pow(Math.max(0, u), 1.7),
+    search: (u) => 0.32 + 0.4 * bump(u, 0.3, 0.16) + 0.5 * bump(u, 0.84, 0.13), // peaks
     settings: (u) => 0.5 + 0.22 * Math.sin(u * 5 + 2.6),
   };
   SHAPES[2] = SHAPES.home;
@@ -46,7 +47,7 @@
   function loop(t) {
     requestAnimationFrame(loop);
     const want = document.body.dataset.curve || "home", changed = want !== name;
-    if (changed) { from = to || SHAPES[want]; to = SHAPES[want] || SHAPES.home; began = name ? t : -1e9; name = want; }
+    if (changed) { from = to || SHAPES[want] || SHAPES.home; to = SHAPES[want] || SHAPES.home; began = name ? t : -1e9; name = want; }
     if (c.clientWidth !== W || c.clientHeight !== H) { last = t; return size(); }
     const morph = t - began < 900 && !still.matches;
     if (!changed && (scrollY > H || t - last < (morph ? 16 : 50) || !(morph || (moving() && !still.matches)))) return; // it holds still behind anything you read

@@ -17,6 +17,7 @@
     8: "pH and water|Strong acids and bases|Weak acids and bases|Mixing acids and bases|Titration curves|Acid strength|pH and pKa|How buffers work|Buffer math|Buffer capacity|pH and solubility",
     9: "What entropy is|Calculating ΔS|Free energy|Favorable but slow|ΔG and K|Energy of dissolving|Coupled reactions|Two kinds of cells|Cell voltage|Nernst equation|Electrolysis math"
   };
+  D.units.forEach((u) => (u.short = NAMES[u.n]));
   D.units.forEach((u) => SHORT[u.n].split("|").forEach((x, i) => (u.topics[i].short = x)));
   const svg = (x) => `<svg viewBox="0 0 64 48" aria-hidden="true">${x}</svg>`, dot = (x, y, r) => `<circle class="f" cx="${x}" cy="${y}" r="${r || 2.2}"/>`, ring = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
   const ICON = { // one drawing for each unit
@@ -50,7 +51,7 @@
 
   /* ---------- navigation ---------- */
   let quiz = null;
-  const PAGES = { home, progress, settings };
+  const PAGES = { home, progress, settings, search: searchPage };
   readyUnits.forEach((u) => { PAGES["unit" + u.n] = () => unitPage(u); PAGES["notes" + u.n] = () => unitNotes(u); u.topics.forEach((t, i) => (PAGES["notes" + t.id] = () => topicNotes(u, t, u.topics[i + 1]))); });
   function route() {
     let p = location.hash.slice(1) || "home";
@@ -67,6 +68,42 @@
     const items = E.quiz(st, pool(), st.size || pool().length, Date.now()).map((id) => ({ id }));
     if (!items.length) { toast("No questions there yet."); return; }
     quiz = { name, pool, items, i: 0, results: [] }; go("quiz");
+  }
+
+  /* ---------- search ---------- */
+  let lastSearch = "", comeBack = ""; // comeBack: reopen a home page search after you look at a result
+  const SEARCH = `<form class="sbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="s" type="text" placeholder="Search a topic or word" aria-label="Search a topic or word" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button type="button" id="sx" aria-label="Clear search" hidden></button></form><div id="found" aria-live="polite"></div>`;
+  const TRY = ["Intermolecular forces", "Limiting reactant", "Le Châtelier", "Buffers", "Half-life", "PES"];
+  function mark(text, words) { // plain text with the words you searched highlighted
+    const w = words.filter((x) => x.length > 1).sort((a, b) => b.length - a.length); if (!w.length) return esc(text);
+    return text.split(new RegExp(`(${w.map((x) => (x.length < 4 ? `\\b${x}s?\\b` : `${x}(?:s\\b)?`)).join("|")})`, "gi")).map((x, i) => (i % 2 ? `<mark>${esc(x)}</mark>` : esc(x))).join("");
+  }
+  function results(text) {
+    const r = Search.find(text), row = (id, name, small, quiz) => `<li><span class="num">${id}</span><div class="tname"><b>${name}</b><small>${small}</small></div><a class="btn" href="#notes${id}" aria-label="Notes: ${esc(tn(T[id]))}">Notes</a>${quiz ? `<button class="btn quizb" data-t="${id}" aria-label="Quiz: ${esc(tn(T[id]))}">Quiz</button>` : ""}</li>`;
+    if (!r.topics.length && !r.terms.length && !r.questions.length) return { html: `<p class="none">Nothing found for “${esc(text.trim())}”. Try one word, like “acid” or “gas”.</p>`, r };
+    return { r, html: `${r.fixed ? `<p class="none">Showing results for <b>${esc(r.fixed)}</b></p>` : ""}
+      ${r.topics.length ? `<h2>Topics</h2><ul class="tlist">${r.topics.map((x) => row(x.t.id, mark(tn(x.t), r.words), `Unit ${x.u.n}, ${NAMES[x.u.n]}${x.line ? `<span>${mark(Search.plain(x.line), r.words)}</span>` : ""}`, true)).join("")}</ul>` : ""}
+      ${r.questions.length ? `<div class="qhit"><p><b>${plural(r.questions.length, "question")}</b> about this</p><button class="btn main" id="squiz">Quiz me on ${r.questions.length === 1 ? "it" : "these"}</button></div>` : ""}
+      ${r.terms.length ? `<h2>Key words</h2><ul class="tlist words">${r.terms.map((x) => row(x.topic, mark(Search.plain(x.a), r.words), mark(Search.plain(x.b), r.words))).join("")}</ul>` : ""}` };
+  }
+  function wireSearch(first, hide) {
+    const i = $("#s"), out = $("#found"), x = $("#sx"); let wait;
+    const run = () => {
+      const v = i.value, on = v.trim().length > 1; x.hidden = !v; lastSearch = v; if (hide) hide.hidden = on;
+      if (!on) { out.innerHTML = hide ? "" : `<div class="chips ideas">${TRY.map((t) => `<button type="button">${t}</button>`).join("")}</div>`; $$(".ideas button", out).forEach((b) => (b.onclick = () => { i.value = b.textContent; run(); })); return; }
+      const { html, r } = results(v); out.innerHTML = html; wire();
+      if ($("#squiz")) $("#squiz").onclick = () => start(v.trim(), () => r.questions);
+      if (hide) $$("a,button", out).forEach((b) => b.addEventListener("click", () => (comeBack = v)));
+    };
+    i.oninput = () => { clearTimeout(wait); wait = setTimeout(run, 90); };
+    i.onkeydown = (e) => { if (e.key === "Escape") { i.value = ""; run(); } };
+    x.onclick = () => { i.value = ""; run(); i.focus(); };
+    $(".sbox").onsubmit = (e) => { e.preventDefault(); clearTimeout(wait); run(); i.blur(); };
+    i.value = first || ""; run();
+  }
+  function searchPage() {
+    app.innerHTML = `<div class="hero"><h1 class="title">Search <u>anything</u></h1></div>${SEARCH}`;
+    wireSearch(lastSearch); if (matchMedia("(pointer:fine)").matches) $("#s").focus({ preventScroll: true });
   }
 
   /* ---------- home ---------- */
@@ -87,10 +124,12 @@
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
         <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
-      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
+      ${SEARCH}<div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
         <h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
         <div class="row"><button class="btn main" data-u="${u.n}" aria-label="Start Unit ${u.n}">Start</button><a class="btn" href="#unit${u.n}" aria-label="Unit ${u.n} topics and notes">Topics and notes</a></div></section>`; }).join("")}</div>`;
-    if ($("#pick")) $("#pick").onclick = () => $("#units").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const back = comeBack; comeBack = "";
+    wireSearch(back, $("#units")); if (back) setTimeout(() => $(".sbox").scrollIntoView({ block: "start" }));
+    if ($("#pick")) $("#pick").onclick = () => $(".sbox").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     wire();
     $$(".ucard").forEach((c) => (c.onpointermove = (e) => { const r = c.getBoundingClientRect(); c.style.setProperty("--x", `${e.clientX - r.left}px`); c.style.setProperty("--y", `${e.clientY - r.top}px`); }));
     if ($("#test")) $("#test").onclick = () => start("Test practice", testQs);
