@@ -16,6 +16,7 @@
     settings: (u) => 0.5 + 0.22 * Math.sin(u * 5 + 2.6),
   };
   SHAPES[2] = SHAPES.home;
+  window.APC_SHAPES = SHAPES; // the unit boxes on the home page glow along the same graphs
   let W = 0, H = 0, last = 0, from = SHAPES.home, to = null, name = "", began = -1e9;
   const page = () => document.body.dataset.page, moving = () => /^(home|unit\d)$/.test(page());
   function size() { const r = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; H = c.clientHeight; c.width = W * r; c.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); draw(last); }

@@ -73,6 +73,12 @@
   const known = (qs) => qs.filter((q) => st.cards[q.id] && st.cards[q.id].box > 0).length;
   const dueQs = () => { const d = E.today(); return E.allowed(st, D.questions).filter((q) => st.cards[q.id] && st.cards[q.id].due <= d); };
   const testQs = () => E.allowed(st, D.questions).filter((q) => st.testTopics.includes(q.topic));
+  const GLOW = [["#8f7cf5", "#5b7cff"], ["#3f8cff", "#6fdc9c"], ["#6fdc9c", "#a98bf5"]];
+  function glow(n) { // a streak of light that follows the unit's graph
+    const f = window.APC_SHAPES[n], [a, b] = GLOW[(n - 1 + Math.floor((n - 1) / 3)) % 3];
+    let d = ""; for (let i = 0; i <= 60; i++) { const u = -0.1 + i * 0.02; d += `${i ? "L" : "M"}${(u * 320).toFixed(1)} ${(146 - 112 * Math.min(f(u), 1.6)).toFixed(1)}`; }
+    return `<svg class="glow" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g${n}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><g stroke="url(#g${n})"><path class="g1" d="${d}"/><path class="g2" d="${d}"/></g><path class="g3" d="${d}"/></svg>`;
+  }
   function home() {
     const due = dueQs().length, left = E.daysToTest(st), tq = left != null && left >= 0 ? testQs().length : 0;
     const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`;
@@ -80,8 +86,8 @@
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
         <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
-      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard"><div class="utop"><div><h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p></div>${ICON[u.n]}</div>
-        <p class="sub">${CHAPTERS[u.n]}</p><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
+      <div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
+        <h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
         <div class="row"><button class="btn main" data-u="${u.n}" aria-label="Start Unit ${u.n}">Start</button><a class="btn" href="#unit${u.n}" aria-label="Unit ${u.n} topics and notes">Topics and notes</a></div></section>`; }).join("")}</div>`;
     if ($("#pick")) $("#pick").onclick = () => $("#units").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     wire();
@@ -96,7 +102,7 @@
   const qsOf = (t) => D.questions.filter((q) => q.topic === t.id);
   function unitPage(u) {
     const qs = unitQs(u.n), k = known(qs);
-    app.innerHTML = `<a class="link back" href="#home">All units</a>
+    app.innerHTML = `<a class="back" href="#home">All units</a>
       <div class="hero"><h1 class="title">Unit ${u.n}<br><u>${NAMES[u.n]}</u></h1><p class="tag">${CHAPTERS[u.n]}</p>
         <div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div><p class="sub">${k} of ${qs.length} questions learned</p>
         <div class="row"><button class="btn main" data-u="${u.n}">Quiz the whole unit</button><a class="btn" href="#notes${u.n}">Review the whole unit</a></div>
@@ -112,7 +118,7 @@
   const know = (n) => `<ul class="know">${n.points.map((p) => `<li>${p}</li>`).join("")}</ul><p class="trap"><b>Watch out</b>${n.trap}</p>`;
   function topicNotes(u, t, nextT) {
     const ls = D.lessons.filter((l) => l.topic === t.id), n = D.notes[t.id], q = qsOf(t);
-    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><p class="num">${t.id}</p><h1 class="title">${accent(tn(t))}</h1></div>
+    app.innerHTML = `<article class="notes"><a class="back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><p class="num">${t.id}</p><h1 class="title">${accent(tn(t))}</h1></div>
       ${ls.map((l) => `${ls.length > 1 ? `<h2>${l.title}</h2>` : ""}${l.body.map((p) => `<p>${p}</p>`).join("")}${figure(l.fig)}`).join("")}${figure(n.fig)}
       <h2>Know this</h2>${know(n)}
       <h2>Key words</h2><dl>${ls.flatMap((l) => l.terms).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
@@ -121,7 +127,7 @@
     wire();
   }
   function unitNotes(u) {
-    app.innerHTML = `<article class="notes"><a class="link back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><h1 class="title">Unit ${u.n} <u>review</u></h1><p class="tag">The most important points from every topic. Read it before a test, then quiz yourself.</p></div>
+    app.innerHTML = `<article class="notes"><a class="back" href="#unit${u.n}">Unit ${u.n}</a><div class="hero"><h1 class="title">Unit ${u.n} <u>review</u></h1><p class="tag">The most important points from every topic. Read it before a test, then quiz yourself.</p></div>
       <div class="jump">${u.topics.map((t) => `<button data-j="${t.id}">${esc(tn(t))}</button>`).join("")}</div>
       ${u.topics.map((t) => { const n = D.notes[t.id], f = n.fig || (D.lessons.find((l) => l.topic === t.id && l.fig) || {}).fig; return `<section class="rev" id="r${t.id}"><h2><span class="num">${t.id}</span>${esc(tn(t))}</h2>${know(n)}${figure(f)}<a class="link" href="#notes${t.id}">Full notes for ${t.id}</a></section>`; }).join("")}
       <div class="row"><button class="btn main" data-u="${u.n}">Quiz the whole unit</button><a class="btn" href="#unit${u.n}">Back to Unit ${u.n}</a></div></article>`;

@@ -1,5 +1,5 @@
 // Keeps the site working offline. Online, it always fetches the newest files first.
-const CACHE = "apchem-10";
+const CACHE = "apchem-11";
 const FILES = ["./", "index.html", "css/style.css", "js/engine.js", "js/app.js", "js/ribbon.js", "data/units.js", "data/figs.js", "data/unit1.js", "data/unit2.js", "data/unit3.js", "data/unit4.js", "data/unit5.js", "data/unit6.js", "data/unit7.js", "data/unit8.js", "data/unit9.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("apchem-") && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
