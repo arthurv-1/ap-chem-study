@@ -124,8 +124,20 @@ window.Engine = (function () {
     return mix.map((q) => q.id);
   }
 
+  /* ---------- question of the day ---------- */
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return (h ^ (h >>> 13)) >>> 0; };
+  function dailyPick(qs, d) { // same question for everyone on the same date, no repeats until all have been used
+    const list = qs.filter((q) => q.kind === "mc").map((q) => [hash("daily" + q.id), q.id]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1));
+    return list[d % list.length][1];
+  }
+  function streak(st, d) { // days in a row; today still counts as open until it's answered
+    const days = new Set(st.daily.map((x) => x.d)); let k = days.has(d) ? d : d - 1, n = 0;
+    while (days.has(k)) { n++; k--; }
+    return n;
+  }
+
   /* ---------- saving ---------- */
-  const blank = () => ({ v: 1, setup: false, unit: 2, topic: "2.1", covered: [], testDate: "", testTopics: [], cards: {}, log: [], lessonsDone: [], size: 10, changed: 0 });
+  const blank = () => ({ v: 1, setup: false, unit: 2, topic: "2.1", covered: [], testDate: "", testTopics: [], cards: {}, log: [], lessonsDone: [], size: 10, changed: 0, daily: [] });
   function clean(o) { // never trust an imported file
     if (!o || typeof o !== "object" || o.v !== 1 || !Array.isArray(o.log) || typeof o.cards !== "object" || !o.cards) throw new Error("That isn't a backup from this app.");
     const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x.length < 40) : []);
@@ -136,6 +148,7 @@ window.Engine = (function () {
     for (const [k, c] of Object.entries(o.cards)) if (k.length < 40 && c && typeof c === "object" && Number.isFinite(c.due))
       s.cards[k] = { box: Math.min(4, Math.max(0, num(c.box, 0) | 0)), seen: num(c.seen, 1), right: num(c.right, 0), due: c.due, last: num(c.last, 0), lastResult: res.includes(c.lastResult) ? c.lastResult : "wrong" };
     s.log = o.log.filter((e) => e && typeof e.q === "string" && Number.isFinite(e.t) && res.includes(e.r)).map((e) => ({ q: e.q, t: e.t, r: e.r, m: types.includes(e.m) ? e.m : null }));
+    s.daily = (Array.isArray(o.daily) ? o.daily : []).filter((x) => x && Number.isInteger(x.d) && typeof x.q === "string" && x.q.length < 40 && Number.isInteger(x.c) && Number.isFinite(x.t)).map((x) => ({ d: x.d, q: x.q, c: x.c, t: x.t }));
     return s;
   }
   function merge(a, b) { // combine two devices
@@ -147,7 +160,9 @@ window.Engine = (function () {
     for (const [k, c] of Object.entries(b.cards)) if (!s.cards[k] || c.last > s.cards[k].last) s.cards[k] = c;
     for (const k in s.cards) { const e = s.log.filter((x) => x.q === k); if (e.length) { s.cards[k] = { ...s.cards[k], seen: e.length, right: e.filter((x) => x.r === "right").length }; } }
     s.setup = a.setup || b.setup;
+    const days = new Map(); [...a.daily, ...b.daily].sort((x, y) => y.t - x.t).forEach((x) => days.set(x.d, x)); // the first answer of a day counts
+    s.daily = [...days.values()].sort((x, y) => x.d - y.d);
     return s;
   }
-  return { today, norm, has, checkText, parseNum, checkCalc, schedule, strength, topicStats, allowed, quiz, daysToTest, testIsClose, blank, clean, merge, GAP };
+  return { today, norm, has, checkText, parseNum, checkCalc, schedule, strength, topicStats, allowed, quiz, dailyPick, streak, daysToTest, testIsClose, blank, clean, merge, GAP };
 })();

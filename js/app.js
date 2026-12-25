@@ -51,7 +51,7 @@
 
   /* ---------- navigation ---------- */
   let quiz = null;
-  const PAGES = { home, progress, settings, search: searchPage };
+  const PAGES = { home, daily, progress, settings, search: searchPage };
   readyUnits.forEach((u) => { PAGES["unit" + u.n] = () => unitPage(u); PAGES["notes" + u.n] = () => unitNotes(u); u.topics.forEach((t, i) => (PAGES["notes" + t.id] = () => topicNotes(u, t, u.topics[i + 1]))); });
   function route() {
     let p = location.hash.slice(1) || "home";
@@ -106,6 +106,33 @@
     wireSearch(lastSearch); if (matchMedia("(pointer:fine)").matches) $("#s").focus({ preventScroll: true });
   }
 
+  /* ---------- question of the day ---------- */
+  const dailyNow = () => { const d = E.today(), done = st.daily.find((x) => x.d === d && Q[x.q]); return { d, done, q: Q[done ? done.q : E.dailyPick(D.questions, d)] }; };
+  const inARow = (n) => (n > 1 ? `${n} days in a row` : "Day 1");
+  function dailyRow() {
+    const { d, done, q } = dailyNow(), n = E.streak(st, d), u = D.units[q.topic.split(".")[0] - 1];
+    const text = done ? `${done.c === q.answer ? "You got it right" : "You missed it"}. ${inARow(n)}. New one tomorrow.` : `${un(u)}${n ? `. ${inARow(n)}, keep it going` : ""}`;
+    return `<div class="qhit day"><p><b>Question of the day</b><small>${text}</small></p><a class="btn" href="#daily">${done ? "See it again" : "Answer it"}</a></div>`;
+  }
+  let dailyShown = 0;
+  function daily() {
+    const { d, done, q } = dailyNow(), u = D.units[q.topic.split(".")[0] - 1]; dailyShown = d;
+    app.innerHTML = `<a class="back" href="#home">All units</a><div class="hero"><h1 class="title">Question of the <u>day</u></h1><p class="tag">${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p></div>
+      <div class="meta"><span>${un(u)}</span><span id="streak"></span></div><div id="stage"></div>`;
+    const it = { id: q.id, daily: d }; ask(q, it); streakText();
+    if (done) { reveal(q, done.c); feedback(q, it, { result: done.c === q.answer ? "right" : "wrong", mistake: "concept", old: true }); }
+  }
+  const streakText = () => { const n = E.streak(st, dailyShown); $("#streak").textContent = n ? inARow(n) : ""; };
+  function reveal(q, c) { // lock the choices and color the right one
+    const f = $("form.q"); $$("button", f).forEach((x) => (x.disabled = true)); $(".help", f).open = false;
+    if (c !== q.answer) $(`[data-c="${c}"]`, f).classList.add("bad");
+    $(`[data-c="${q.answer}"]`, f).classList.add("good");
+  }
+  document.addEventListener("visibilitychange", () => { // the page was left open overnight
+    const p = document.body.dataset.page;
+    if (!document.hidden && dailyShown !== E.today() && (p === "daily" || (p === "home" && !$("#s").value))) { dailyShown = E.today(); route(); }
+  });
+
   /* ---------- home ---------- */
   const known = (qs) => qs.filter((q) => st.cards[q.id] && st.cards[q.id].box > 0).length;
   const dueQs = () => { const d = E.today(); return E.allowed(st, D.questions).filter((q) => st.cards[q.id] && st.cards[q.id].due <= d); };
@@ -120,11 +147,12 @@
   function home() {
     const due = dueQs().length, left = E.daysToTest(st), tq = left != null && left >= 0 ? testQs().length : 0;
     const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`;
-    const last = st.log.length ? Q[st.log[st.log.length - 1].q] : null, main = last && D.units[last.topic.split(".")[0] - 1];
+    const extra = new Set(st.daily.map((x) => x.t)), lastLog = st.log.filter((e) => !extra.has(e.t)).pop(), last = lastLog ? Q[lastLog.q] : null, // the daily question can be from any unit, so it doesn’t change "Keep going"
+      main = last && D.units[last.topic.split(".")[0] - 1];
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
         <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
         <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
-      ${SEARCH}<div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
+      ${dailyRow()}${SEARCH}<div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
         <h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
         <div class="row"><button class="btn main" data-u="${u.n}" aria-label="Start Unit ${u.n}">Start</button><a class="btn" href="#unit${u.n}" aria-label="Unit ${u.n} topics and notes">Topics and notes</a></div></section>`; }).join("")}</div>`;
     const back = comeBack; comeBack = "";
@@ -207,8 +235,7 @@
     if (a) { a.setAttribute("aria-label", q.kind === "calc" ? "Number" : "Your answer"); if (matchMedia("(pointer:fine)").matches) a.focus(); if (a.tagName === "TEXTAREA") a.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) f.requestSubmit(); }; }
     const lock = () => { $$("input,textarea,button", f).forEach((x) => (x.disabled = true)); const r = $(".row", f); if (r) r.hidden = true; $(".help", stage).open = false; };
     if (q.kind === "mc") $$("[data-c]", f).forEach((b) => (b.onclick = () => {
-      lock(); const ok = +b.dataset.c === q.answer; b.classList.add(ok ? "good" : "bad"); $(`[data-c="${q.answer}"]`, f).classList.add("good");
-      feedback(q, it, { result: ok ? "right" : "wrong", mistake: "concept" });
+      const c = +b.dataset.c; reveal(q, c); feedback(q, it, { result: c === q.answer ? "right" : "wrong", mistake: "concept", choice: c });
     }));
     else {
       $("#idk").onclick = () => { lock(); feedback(q, it, { result: "wrong", skipped: true }); };
@@ -236,11 +263,13 @@
   function feedback(q, it, r) {
     const t = Date.now(), before = st.cards[q.id];
     let result = r.result, mistake = r.mistake || (q.kind === "vocab" ? "vocab" : q.kind === "calc" ? "math" : "concept");
-    const entry = { q: q.id, t, r: result, m: null }; st.log.push(entry);
+    const entry = { q: q.id, t, r: result, m: null }; if (!r.old) st.log.push(entry);
+    if (it.daily && !r.old) { st.daily = st.daily.filter((x) => x.d !== it.daily); st.daily.push({ d: it.daily, q: q.id, c: r.choice, t }); streakText(); }
     let retryAdded = false;
     const apply = () => {
       entry.r = result; entry.m = result === "right" ? null : mistake;
       if (!it.retry) st.cards[q.id] = E.schedule(before, result, t); // a second try is practice and doesn't change the schedule
+      if (it.daily) return save();
       if (!it.retry && result !== "right" && !retryAdded) { quiz.items.splice(Math.min(quiz.items.length, quiz.i + 4), 0, { id: q.id, retry: true }); retryAdded = true; }
       if (result === "right" && retryAdded) { const k = quiz.items.findIndex((x, i) => i > quiz.i && x.retry && x.id === q.id); if (k > 0) quiz.items.splice(k, 1); retryAdded = false; }
       quiz.results[quiz.i] = { id: q.id, r: result, retry: !!it.retry };
@@ -256,13 +285,14 @@
       $("#fb").innerHTML = `<section class="fb card ${result}"><h2>${head}${r.score ? `: ${r.score}` : ""}</h2>${detail}
         ${q.kind === "calc" ? `<ol>${q.steps.map((x) => `<li>${x}</li>`).join("")}</ol>` : q.model ? `<p class="model"><b>Answer:</b> ${q.model[0].toUpperCase() + q.model.slice(1)}</p>` : ""}
         <p>${q.why}</p>${q.flag ? `<p class="hint"><b>Check with your teacher:</b> ${q.flag}</p>` : ""}
-        ${result === "right" ? "" : `<div role="group" aria-label="What went wrong"><p class="hint">What went wrong?</p><div class="chips">${Object.entries(MISTAKES).map(([k, v]) => `<button type="button" data-m="${k}" aria-pressed="${k === mistake}">${v}</button>`).join("")}</div></div>`}
-        <button class="btn main" id="next">Next</button>
+        ${result === "right" || r.old ? "" : `<div role="group" aria-label="What went wrong"><p class="hint">What went wrong?</p><div class="chips">${Object.entries(MISTAKES).map(([k, v]) => `<button type="button" data-m="${k}" aria-pressed="${k === mistake}">${v}</button>`).join("")}</div></div>`}
+        ${it.daily ? `<p class="hint">Come back tomorrow for a new one.</p><div class="row"><a class="btn main" id="next" href="#home">Done</a><a class="btn" href="#notes${q.topic}">Notes on this topic</a></div>` : `<button class="btn main" id="next">Next</button>`}
         ${auto ? `<button class="link" id="flip">${result === "right" ? "I actually got this wrong" : "My answer was right"}</button>` : ""}</section>`;
-      $("#next").onclick = next;
+      if (!it.daily) $("#next").onclick = next;
       $$("[data-m]").forEach((b) => (b.onclick = () => { mistake = b.dataset.m; apply(); $$("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
       if ($("#flip")) $("#flip").onclick = () => { result = result === "right" ? "wrong" : "right"; apply(); draw(); };
     };
+    if (r.old) return draw();
     apply(); draw();
     $("#fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
     $("#next").focus({ preventScroll: true });
@@ -320,7 +350,7 @@
     $("#imp").onclick = () => $("#file").click();
     $("#file").onchange = async (e) => { if (e.target.files[0]) take(await e.target.files[0].text()); e.target.value = ""; };
     $("#pgo").onclick = () => take($("#paste").value);
-    $("#wipe").onclick = () => { if (confirm("Erase all your answers on this device? This can’t be undone.")) { Object.assign(st, { cards: {}, log: [], lessonsDone: [] }); quiz = null; save(); toast("Progress erased."); go("home"); } };
+    $("#wipe").onclick = () => { if (confirm("Erase all your answers on this device? This can’t be undone.")) { Object.assign(st, { cards: {}, log: [], lessonsDone: [], daily: [] }); quiz = null; save(); toast("Progress erased."); go("home"); } };
   }
 
   if (!storageOk) toast("Your saved progress couldn’t be read. If you have a backup, import it in Settings.");
