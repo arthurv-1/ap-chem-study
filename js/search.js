@@ -20,7 +20,7 @@ window.Search = (function () {
     }));
     const seen = new Set();
     terms = D.lessons.flatMap((l) => l.terms.map(([a, b]) => ({ a, b, topic: l.topic, name: pack(a), all: pack(a + " " + b) }))).filter((x) => !seen.has(norm(x.a)) && seen.add(norm(x.a)));
-    asks = D.questions.map((q) => ({ q, p: pack([q.q, q.model || "", ...(q.choices || [])].join(" ")) }));
+    asks = D.questions.map((q) => ({ q, p: pack([q.q, q.model || "", ...(q.choices || []).filter((c) => !c.startsWith("<svg"))].join(" ")) }));
   }
   function fit(tok, p) { // how well one typed word matches: 1 is the whole word
     let best = 0;

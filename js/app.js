@@ -150,7 +150,7 @@
     const extra = new Set(st.daily.map((x) => x.t)), lastLog = st.log.filter((e) => !extra.has(e.t)).pop(), last = lastLog ? Q[lastLog.q] : null, // the daily question can be from any unit, so it doesn’t change "Keep going"
       main = last && D.units[last.topic.split(".")[0] - 1];
     app.innerHTML = `<div class="hero">${tq ? `<button class="badge" id="test">Test ${when}: practice for it</button>` : ""}
-        <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Real questions, typed answers, and an explanation every time you miss.</p>
+        <h1 class="title">AP Chem made <u>Easy</u></h1><p class="tag">Quick questions, real AP topics, and an explanation every time.</p>
         <div class="row">${main ? `<button class="btn main" data-u="${main.n}">Keep going with Unit ${main.n}</button>` : ""}${due ? `<button class="btn" id="due">Review ${plural(due, "old question")}</button>` : ""}${main && due ? "" : `<button class="btn${main ? "" : " main"}" id="pick">Pick a unit</button>`}</div></div>
       ${dailyRow()}${SEARCH}<div class="units" id="units">${readyUnits.map((u) => { const qs = unitQs(u.n), k = known(qs); return `<section class="ucard" style="--glow:${glowOf(u.n)[0]}"><div class="art">${glow(u.n)}<div class="tile">${ICON[u.n]}</div></div><div class="bar"><i style="width:${(k / qs.length) * 100}%"></i></div>
         <h2>Unit ${u.n}</h2><p class="uname">${NAMES[u.n]}</p><p class="sub">${CHAPTERS[u.n]}</p><p class="sub">${k ? `${k} of ${qs.length} questions learned` : plural(qs.length, "question")}</p>
@@ -227,7 +227,7 @@
       short: `<input id="a" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">`,
       explain: `<textarea id="a" rows="5"></textarea>`,
       calc: `<div class="calc${q.units ? "" : " one"}"><label>Number<input id="a" type="text" autocomplete="off"></label>${q.units ? `<label>Units<input id="u" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>` : ""}</div>`,
-      mc: `<div class="mc">${(q.choices || []).map((c, i) => `<button type="button" class="btn" data-c="${i}"><b>${"ABCD"[i]}</b><span>${c}</span></button>`).join("")}</div>`,
+      mc: `<div class="mc${/^<svg/.test((q.choices || [""])[0]) ? " pics" : ""}">${(q.choices || []).map((c, i) => `<button type="button" class="btn" data-c="${i}"><b>${"ABCD"[i]}</b><span>${c}</span></button>`).join("")}</div>`,
     }[form];
     stage.innerHTML = `<form class="q card" data-id="${q.id}">${it.retry ? `<p class="hint">You missed this one earlier. Try it again.</p>` : ""}${figure(q.fig)}<p class="qt">${q.q}</p><p class="hint">${HOW[form]}${q.sf ? " Sig figs count." : ""}</p>${input}
       ${q.kind === "mc" ? "" : `<div class="row"><button class="btn main">Check</button><button type="button" class="btn" id="idk">I don’t know</button></div>`}${lesson(L[q.lesson])}</form><div id="fb" aria-live="polite"></div>`;
@@ -235,7 +235,7 @@
     if (a) { a.setAttribute("aria-label", q.kind === "calc" ? "Number" : "Your answer"); if (matchMedia("(pointer:fine)").matches) a.focus(); if (a.tagName === "TEXTAREA") a.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) f.requestSubmit(); }; }
     const lock = () => { $$("input,textarea,button", f).forEach((x) => (x.disabled = true)); const r = $(".row", f); if (r) r.hidden = true; $(".help", stage).open = false; };
     if (q.kind === "mc") $$("[data-c]", f).forEach((b) => (b.onclick = () => {
-      const c = +b.dataset.c; reveal(q, c); feedback(q, it, { result: c === q.answer ? "right" : "wrong", mistake: "concept", choice: c });
+      const c = +b.dataset.c; reveal(q, c); feedback(q, it, { result: c === q.answer ? "right" : "wrong", mistake: q.was === "vocab" ? "vocab" : "concept", choice: c });
     }));
     else {
       $("#idk").onclick = () => { lock(); feedback(q, it, { result: "wrong", skipped: true }); };

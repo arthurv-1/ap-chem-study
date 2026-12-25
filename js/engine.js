@@ -112,11 +112,12 @@ window.Engine = (function () {
     const due = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due <= d).sort((a, b) => st.cards[a.id].box - st.cards[b.id].box);
     const fresh = mixed.filter((q) => !st.cards[q.id]);
     const rest = mixed.filter((q) => st.cards[q.id] && st.cards[q.id].due > d).sort((a, b) => strength(st.cards[a.id]) - strength(st.cards[b.id]));
-    const cap = Math.ceil(n * 0.6), out = [], max = { explain: Math.ceil(n * 0.2), calc: Math.ceil(n * 0.3), mc: Math.ceil(n * 0.4) }, count = {};
+    const cap = Math.ceil(n * 0.6), out = [], typed = (q) => q.kind !== "mc", max = Math.max(1, Math.round(n * 0.2)); // about 80% tap, 20% typed
+    let count = 0;
     const order = [...due.slice(0, cap), ...fresh, ...due.slice(cap), ...rest];
-    for (const strict of [true, false]) for (const q of order) { // long questions are limited unless there is nothing else
-      if (out.length >= n || out.includes(q) || (strict && max[q.kind] && (count[q.kind] || 0) >= max[q.kind])) continue;
-      out.push(q); count[q.kind] = (count[q.kind] || 0) + 1;
+    for (const strict of [true, false]) for (const q of order) { // typed questions are limited unless there is nothing else
+      if (out.length >= n || out.includes(q) || (strict && typed(q) && count >= max)) continue;
+      out.push(q); if (typed(q)) count++;
     }
     const slow = (q) => (q.kind === "explain" ? 2 : q.kind === "calc" ? 1 : 0);
     const quick = out.filter((q) => !slow(q)), long = out.filter((q) => slow(q)).sort((a, b) => slow(a) - slow(b)), mix = quick.splice(0, 2); // open with two quick ones, then spread the long ones out
