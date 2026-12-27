@@ -24,6 +24,8 @@ nav a { padding: 10px 14px; font-size: 16px; font-weight: 500; color: #c9c9d1; b
 nav a:hover { color: #fff; background: var(--raise); }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
 .brand svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.brand .big { display: none; }
+@media (min-width: 800px) { [data-page=home] .brand svg { width: 60px; height: 58px; margin: -13px 0; stroke-width: 5; } [data-page=home] .brand .big { display: inline; stroke-width: 4; } [data-page=home] .brand .small { display: none; } }
 .brand u, .title u, .score u { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; font-size: 1.12em; }
 [data-page=home] .brand span { display: none; }
 main { max-width: 720px; margin: auto; padding: 16px 20px 80px; }
