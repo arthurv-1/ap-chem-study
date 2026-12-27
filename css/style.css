@@ -23,7 +23,7 @@ nav { display: flex; gap: 4px; }
 nav a { padding: 10px 14px; font-size: 16px; font-weight: 500; color: #c9c9d1; border-radius: 99px; }
 nav a:hover { color: #fff; background: var(--raise); }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 17px; letter-spacing: -.02em; white-space: nowrap; }
-.brand svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.brand svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 .brand u, .title u, .score u { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; font-size: 1.12em; }
 [data-page=home] .brand span { display: none; }
 main { max-width: 720px; margin: auto; padding: 16px 20px 80px; }
